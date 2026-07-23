@@ -83,8 +83,21 @@ on a real run.
 
 - `palettes` — four colors per record, raw `{ {r,g,b}, ... }` quadruple
   or `{ colors = { {r=,g=,b=}, ... } }`; exactly 4, validated.
-- `icons` — party icons keyed by **species id** (a string icon name or
-  `{ image, frames? }`).
+- `icons` — party icons keyed by **species id**, drawn by the party menu
+  (`src/ui/PartyMenu.lua`) and taking precedence over the vanilla
+  dex-indexed default, so a modded or dex-renumbered species keeps the icon
+  it registers. The value is **either**:
+  - a **built-in icon name** — one of `BALL`, `BIRD`, `BUG`, `FAIRY`,
+    `GRASS`, `HELIX`, `MON`, `QUADRUPED`, `SNAKE`, `WATER` (uppercase,
+    exactly as spelled) — e.g. `icons:register("MODMON", "QUADRUPED")`; or
+  - a `{ image, frames? }` table pointing at your **own** bundled art:
+    `{ image = mod.assets:path("assets/icon.png"), frames = 2 }` (two 16×16
+    frames stacked in a 16×32 sheet for the bounce animation).
+
+  A bare string is a **name**, not a file — a lowercase `"quadruped"` or a
+  cache path like `"assets/generated/icons/quadruped.png"` will not resolve.
+  Use the name form to reuse a vanilla icon, the `{ image }` form to ship a
+  new one. The pokemon record's own `icon` field takes the same value.
 - `font` — a bare id registers a glyph page (`{ image, base,
   glyphsPerRow?, advance?, charmap? }`); a `"charmap:<name>"` id binds
   one text sequence to a glyph code. Pages above the vanilla `$60`/`$80`

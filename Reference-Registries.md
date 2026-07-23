@@ -199,7 +199,7 @@ mod.content.growth_rates:register("ERRATIC", { expForLevel = fn })
 - value: string | {frames?, image}
 
 ```lua
-mod.content.icons:register("MISSINGNO", { image = "glitch.png" })
+mod.content.icons:register("MODMON", "QUADRUPED")  -- a built-in name, or { image = mod.assets:path("icon.png"), frames = 2 }
 ```
 
 ## item_effects
