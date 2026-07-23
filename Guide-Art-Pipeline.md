@@ -13,8 +13,10 @@ contract picks up map/battle palettes for free. Battle pics treat shade 0
 
 - Battle sprites: square, tile-aligned; the species record's `frontSize`
   (1–7, in 8px tiles) drives battle layout.
-- Overworld sprites (`sprites` registry): `image` + `frames`, 16×16 per
-  frame; `walker = true` for two-frame walkers.
+- Overworld sprites (`sprites` registry): 16×16 frames stacked into one
+  sheet; a full walking character is a 16×96 six-frame sheet with
+  `walker = true`. See
+  [Overworld character sprites](#overworld-character-sprites).
 - Tilesets: a sheet plus block definitions — each block a row of 16 tile
   ids ([Reference: Registries](Reference-Registries)).
 - Want full color instead? Set `trueColor = true` on the record
@@ -103,6 +105,63 @@ on a real run.
   one text sequence to a glyph code. Pages above the vanilla `$60`/`$80`
   ranges are free — a kana block registers at `base = 0x100` without
   touching the stock pages.
+
+## Overworld character sprites
+
+The walking sprites in the field — the player, rivals, and every NPC — are
+the **`sprites` registry** (`Data.sprites`), a system entirely separate
+from a Pokémon's battle sprites (`spriteFront`/`spriteBack` on the
+`pokemon` record). Ids are the vanilla `SPRITE_*` names: `SPRITE_RED`
+(player), `SPRITE_BLUE` (rival), `SPRITE_OAK`, and the NPC set
+(`SPRITE_YOUNGSTER`, `SPRITE_FISHER`, `SPRITE_BEAUTY`, …); the full list is
+`data/generated/sprites.lua`.
+
+**The sheet.** A record is `{ image, frames, walker?, trueColor? }`. Frames
+are 16×16, stacked vertically into one PNG in the fixed order **stand down,
+stand up, stand left, walk down, walk up, walk left**; the right-facing
+frames are drawn by horizontally flipping the left ones, so you never
+author them (`src/render/SpriteRenderer.lua`). Three shapes exist in the
+vanilla data:
+
+| frames | walker | sheet | use |
+|---|---|---|---|
+| 6 | `true` | 16×96 | a full walking character (player, rival, most NPCs) |
+| 3 | `false` | 16×48 | a standing NPC — three facings, no walk cycle |
+| 1 | `false` | 16×16 | a single-frame object (boulder, item, fossil) |
+
+`walker = true` is what makes the field animate the walk frame as the
+sprite steps. Match the `frames`/`walker` of the sprite you replace, keep
+to the 4-shade grayscale contract (or set `trueColor = true`), and note
+these draw through the overworld's OBP-palette recolor like everything else
+in the field.
+
+**Two ways to change one.** Either through the registry — `patch` one
+field, `override` the whole record, or `register` a new id
+([Registries](Concepts-Registries)):
+
+<!-- snippet: illustrative -->
+```lua
+mod.content.sprites:patch("SPRITE_RED", {            -- reskin the player
+  image = mod.assets:path("assets/red_ow.png"),
+})
+mod.content.sprites:register("SPRITE_MODNPC", {      -- a brand-new NPC sprite
+  image = mod.assets:path("assets/modnpc.png"), frames = 6, walker = true,
+})
+```
+
+…or the `overrides/` folder with no code at all: a PNG at
+`overrides/sprites/<name>.png` shadows the cached
+`assets/generated/sprites/<name>.png` wherever it is drawn, exactly like
+the `battle/front/` example above. The `<name>` is the record's `image`
+basename (`SPRITE_RED` → `red.png`):
+
+```text
+mods/my_mod/overrides/sprites/red.png
+```
+
+The rule below applies either way: an original sprite you drew ships
+freely; a recolor *derived from* the vanilla sprite must go through an
+asset transform, never shipped pixels.
 
 ## The rule
 
