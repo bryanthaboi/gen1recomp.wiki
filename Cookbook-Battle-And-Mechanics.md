@@ -84,3 +84,26 @@ mod.content.type_chart:register("FAIRY>DRAGON", { multiplier = 20 })
 Checkpoint: FAIRY hits Dragons super-effectively. `multiplier` is base
 10; bare ids are types (mind `PSYCHIC_TYPE`), `"A>B"` ids are matchup
 rows — one registry holds both.
+
+## R36 - Scale a battle sprite
+
+<!-- snippet: run -->
+```lua
+-- MEW's back pic renders 1.5x; its front pic is untouched
+mod.content.pokemon:patch("MEW", { battleScaleBack = 1.5 })
+
+-- or target one image by path (beats the species scale for that pic)
+mod.content.battle_sprite_scales:register("abra_back", {
+  path = "assets/generated/battle/back/abrab.png",
+  scale = 1.5,
+})
+```
+
+Checkpoint: the rescaled pic draws bigger with its feet still flush on
+the ground line. Defaults are 1x front / 2x back, exactly the Game Boy
+layout; `battleScaleFront` scales the enemy pic, `battleScaleBack` the
+player pic, both `0.25 .. 4.0`. The image-level registry is the only way
+to reach non-species pics such as the player's trainer back sprite.
+Anchoring and the send-out grow are handled for you
+(`src/battle/BattleState.lua` `resolveBattleScale`, `frontPlacement`,
+`backPlacement`).

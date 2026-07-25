@@ -12,7 +12,11 @@ contract picks up map/battle palettes for free. Battle pics treat shade 0
 (white) as transparency — the matte pass strips it.
 
 - Battle sprites: square, tile-aligned; the species record's `frontSize`
-  (1–7, in 8px tiles) drives battle layout.
+  (1–7, in 8px tiles) drives battle layout. Draw scale is moddable per
+  species (`battleScaleFront`/`battleScaleBack`, defaults 1x front and
+  2x back) or per image path (`battle_sprite_scales` registry); the pic
+  stays grounded at any scale
+  ([Reference: Registries](Reference-Registries#battle_sprite_scales)).
 - Overworld sprites (`sprites` registry): 16×16 frames stacked into one
   sheet; a full walking character is a 16×96 six-frame sheet with
   `walker = true`. See
@@ -84,7 +88,13 @@ on a real run.
 ## Palettes, icons, fonts
 
 - `palettes` — four colors per record, raw `{ {r,g,b}, ... }` quadruple
-  or `{ colors = { {r=,g=,b=}, ... } }`; exactly 4, validated.
+  or `{ colors = { {r=,g=,b=}, ... } }`; exactly 4, validated. To give a
+  **species** those colors, set `palette = "<that id>"` on its `pokemon`
+  record: the battle renderer honors a record's own `palette` field before
+  the vanilla species→palette map (`src/render/PaletteFX.lua`), so a new or
+  dex-renumbered species keeps the palette it registers. A species with no
+  `palette` field falls back to the vanilla mapping (or the `MEWMON`
+  default) unchanged.
 - `icons` — party icons keyed by **species id**, drawn by the party menu
   (`src/ui/PartyMenu.lua`) and taking precedence over the vanilla
   dex-indexed default, so a modded or dex-renumbered species keeps the icon

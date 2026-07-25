@@ -42,6 +42,7 @@ thing. Each recipe links the concept page that explains its mechanism.
 | R33 | Persist mod state | `mod.save:get/set` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
 | R34 | Define a mod option | `mod.options:define` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
 | R35 | Export an inter-mod API | `mod.exports` + `mod.find` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
+| R36 | Scale a battle sprite | `battle_sprite_scales:register` / `pokemon:patch` | [Battle and Mechanics](Cookbook-Battle-And-Mechanics) |
 
 No recipe reaches the total-conversion tier — that is a guided rung
 ([Tutorial 12](Tutorial-12-Mini-Total-Conversion)), not a copy-paste

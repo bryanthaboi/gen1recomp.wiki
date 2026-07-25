@@ -71,6 +71,32 @@ mod.content.balls:override("GREAT_BALL", { randMax = 180, hpFactor = 12 })
 mod.content.battle_anims:register("SHADOW_BALL", { seq = { ... } })
 ```
 
+## battle_sprite_scales
+
+- semantics: `record`
+- target: `Data.battle_sprite_scales`
+
+| field | type | required |
+|---|---|---|
+| `path` | file path | yes |
+| `scale` | number 0.25..4 | yes |
+
+```lua
+mod.content.battle_sprite_scales:register("abra_back", {
+  path = "assets/generated/battle/back/abrab.png",
+  scale = 1.5,
+})
+```
+
+Scales one battle pic by its asset path, overriding the species-level
+`battleScaleFront`/`battleScaleBack` (see [pokemon](#pokemon)) for that
+image. The only way to scale a pic that is not species-keyed, like the
+player's trainer back sprite. Resolution order at draw time:
+image-level, then species-level, then the defaults (1x front, 2x back).
+The pic stays grounded at any scale: player feet stay flush on the
+text-box top, the enemy pic stays bottom-pinned in its slot, and the
+scale composes with the send-out grow animation.
+
 ## commands
 
 - semantics: `record`
@@ -381,6 +407,8 @@ mod.content.palettes:override("MEWMON", { {255,255,255}, ... })
 |---|---|---|
 | `baseExp` | integer 0..255 | yes |
 | `baseStats` | {attack, defense, hp, special, speed} | yes |
+| `battleScaleBack` | number 0.25..4 | no |
+| `battleScaleFront` | number 0.25..4 | no |
 | `catchRate` | integer 0..255 | yes |
 | `cry` | cries id | no |
 | `dex` | integer >= 1 | yes |
