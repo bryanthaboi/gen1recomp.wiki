@@ -24,6 +24,31 @@ current arguments unchanged.
 | `catch.rate` | `ball, mon, def, opts = { rng, rateOverride, battle }` | `caught, shakes` | `src/battle/BattleState.lua` (`catchAttempt`) |
 | `trainer.party` | `trainerClass, partyIndex, party` | the party list (`{ { species, level }, ... }`) | `src/battle/BattleState.lua` (trainer battle setup) |
 | `exp.gain` | `ctx = { defeatedDef, level, isTrainer, participants, traded, mon }` | the exp number | `src/battle/Experience.lua` |
+| `pokemon.sprite` | `path, ctx = { species, side = "front"\|"back", kind, mon?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (battle + menus) |
+| `pokemon.icon` | `path, ctx = { species, mon, name?, data, kind = "icon" }` | party-icon image path | `src/pokemon/Sprites.lua` / `PartyMenu` |
+
+`pokemon.sprite` / `pokemon.icon` stay live after content freeze — the
+way to swap skins mid-session without patching registries. Persist the
+choice on the mon (a bag field, `mod.save`, etc.) and read it from
+`ctx.mon`:
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("pokemon.sprite", function(next, path, ctx)
+  path = next(path, ctx)
+  local skin = ctx.mon and ctx.mon.skin
+  if skin then
+    ctx.trueColor = true
+    return mod.assets:path("skins/" .. ctx.species .. "_" .. skin .. ".png")
+  end
+  return path
+end)
+```
+
+`ctx.kind` is `"battle"`, `"summary"`, `"dex"`, `"evolution"`, `"hof"`,
+`"trade"`, `"title"`, `"oak"`, or `"credits"`. Battle pics are resolved
+when the battler is built; reopen the summary / party menu (or rebuild
+the battler) to pick up a mid-fight change.
 
 Example — a global difficulty scaler:
 
@@ -52,16 +77,90 @@ end)
 | Hook | Wrapper receives | Returns | Call site |
 |---|---|---|---|
 | `movement.collision` | `allowed, ctx = { map, mover, dir, fromX, fromY, toX, toY, reason }` | boolean; may rewrite `ctx.reason` | `src/world/Collision.lua` (`canMove`) |
+| `movement.speed` | `frames, ctx = { onBike, surfing, player, input, save }` | step duration in frames (≥1) | `src/world/Player.lua` (`tryMove` — running shoes, dash) |
 | `warp.destination` | `destMap, x, y, ctx = { warp, lastMap, data }` | `destMap, x, y` | `src/world/Warp.lua` (`destination`) |
-| `map.palette` | `name, map` | a palette name | `src/world/OverworldController.lua` |
+| `map.palette` | `name, map, ctx = { tod }` | a palette name | `src/world/OverworldController.lua` |
+| `world.tod` | `tod, ctx = { map, mapId, x, y, steps }` | period string (`"DAY"`, `"NIGHT"`, …) | `src/world/OverworldController.lua` (`timeOfDay`) |
+| `zoom.range` | `lo, hi, S` | `lo, hi` offset bounds (vanilla `1-S .. S`) | `src/render/Zoom.lua` (`offsetRange`) |
+
+Example — hold B to run (bike speed while on foot):
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("movement.speed", function(next, frames, ctx)
+  frames = next(frames, ctx)
+  if not ctx.onBike and ctx.input and ctx.input:isDown("b") then
+    return math.max(1, math.floor(frames / 2))
+  end
+  return frames
+end)
+```
+
+Example — allow one extra survey-out step beyond vanilla:
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("zoom.range", function(next, lo, hi, S)
+  lo, hi = next(lo, hi, S)
+  return lo - 1, hi
+end)
+```
 
 ## Presentation and audio
 
 | Hook | Wrapper receives | Returns | Call site |
 |---|---|---|---|
 | `music.select` | `song, ctx = { reason, mapId, mapSong, onBike, surfing, kind, battleKind, trainerId }` | a song id | `src/core/Music.lua` (`selectSong` — every song choice passes through) |
+| `music.volume` | `vol, ctx = { song, mapSong, mapId, x, y, tod, onBike, surfing, fading, optionScale }` | absolute source volume (0..) | `src/core/Music.lua` (`applyVolume` — also re-applied every frame while wrapped) |
 | `transition.style` | `ctx = { trainer, stronger, dungeon, game }` | a `transitions` registry id | `src/render/BattleTransition.lua` (an unknown style falls back to vanilla) |
 | `render.zones` | `game, zones` | the zones list | `src/core/Game.lua` (palette-zone pass before the blit) |
+| `render.letterbox` | `ctx = { ww, wh, pw, ph, ox, oy, vpw, vph, scale, dpiX, dpiY, worldActive }` | nothing (draw-only) | `src/render/Renderer.lua` (`endFrame` — after the letterbox clear, before the game blit) |
+| `battle.overlay` | `battle` | nothing (draw-only) | `src/battle/BattleState.lua` (`draw` — after HUDs/flash) |
+
+Example — fade town music as you approach the edge:
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("music.volume", function(next, vol, ctx)
+  vol = next(vol, ctx)
+  if not (ctx.x and ctx.mapId) then return vol end
+  -- toy: quieter when standing near the north edge
+  if ctx.y and ctx.y <= 2 then return vol * 0.4 end
+  return vol
+end)
+```
+
+Example — draw an SGB-style border in the letterbox bars:
+
+<!-- snippet: run -->
+```lua
+local border
+mod.events:on("game.ready", function()
+  border = love.graphics.newImage(mod.assets:path("assets/sgb_border.png"))
+end)
+mod.hooks:wrap("render.letterbox", function(next, ctx)
+  next(ctx)
+  if border then
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(border, 0, 0, 0, ctx.ww / border:getWidth(),
+                       ctx.wh / border:getHeight())
+  end
+end)
+```
+
+Example — shiny sparkle over the wild battler:
+
+<!-- snippet: run -->
+```lua
+local Stats = require("src.pokemon.Stats")  -- supported require
+mod.hooks:wrap("battle.overlay", function(next, battle)
+  next(battle)
+  local mon = battle.enemy and battle.enemy.mon
+  if mon and Stats.isShiny(mon.dvs) then
+    -- draw your sparkle at the enemy HUD / pic anchor
+  end
+end)
+```
 
 ## Scripts, saves, UI, link
 
@@ -73,6 +172,8 @@ end)
 | `ui.party.submenu` | `game, items, mon, ctx = { battle, overworld }` | the items list | `src/ui/PartyMenu.lua` |
 | `ui.options.rows` | `game, rows` | the rows list | `src/ui/OptionsMenu.lua` |
 | `ui.pc.items` | `game, items` | the items list | `src/world/OverworldController.lua` (the PC menu) |
+| `ui.list_menu` | `opts, ctx = { game, title, kind, itemCount }` | opts table (`wrap`, `pageJump`, `keyRepeat`, `repeatDelay`, `repeatRate`) | `src/ui/ListMenu.lua` (`new` — bag uses `kind = "bag"`) |
+| `ui.naming.grid` | `grid, ctx = { lower, title, maxLen, game }` | letter-grid rows (keep an `"ED"` cell and a case-switch row) | `src/ui/NamingScreen.lua` |
 | `intro.oak_speech.build` | `steps, speech` | the steps list | `src/ui/OakSpeech.lua` (`buildSteps`) |
 | `link.fingerprint` | `data, mods` | the digest string | `src/link/Fingerprint.lua` (`compute`) |
 
@@ -89,6 +190,32 @@ mod.hooks:wrap("ui.start_menu.items", function(next, game, items)
     onSelect = function() mod.ui.push(game, "QuestLog") end,
   })
   return next(game, items)
+end)
+```
+
+Example — bag wrap + hold-to-scroll + page jump:
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("ui.list_menu", function(next, opts, ctx)
+  opts = next(opts, ctx) or opts
+  if ctx.kind == "bag" then
+    opts.wrap, opts.pageJump, opts.keyRepeat = true, true, true
+  end
+  return opts
+end)
+```
+
+Example — add digits to the naming grid:
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("ui.naming.grid", function(next, grid, ctx)
+  grid = next(grid, ctx)
+  local out = {}
+  for i, row in ipairs(grid) do out[i] = row end
+  out[4] = { "0", "1", "2", "3", "4", "5", "6", "7", "8" }
+  return out
 end)
 ```
 

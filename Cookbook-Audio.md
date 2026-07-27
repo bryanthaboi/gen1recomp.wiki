@@ -52,3 +52,35 @@ mod.content.map_songs:override("PALLET_TOWN", "Music_ModChip")
 Checkpoint: an authentic GB channel program plays with no audio file in
 the mod. `src.audio.ChipAsm` is a supported require; the event
 vocabulary is in [Audio Authoring](Guide-Audio-Authoring).
+
+## R43 — CD-quality map soundtrack (file-backed)
+
+MSU protocol is not implemented; streamed `{ file, loopFile }` songs are
+the supported path for CD-quality replacements:
+
+<!-- snippet: run -->
+```lua
+mod.content.music:override("Music_PalletTown", {
+  file = mod.assets:path("assets/pallet_intro.ogg"),
+  loopFile = mod.assets:path("assets/pallet_loop.ogg"),
+})
+```
+
+Checkpoint: Pallet Town plays your OGG; other maps stay chip. Pair with
+`music.select` if you need contextual swaps.
+
+## R44 — Distance / indoor music volume
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("music.volume", function(next, vol, ctx)
+  vol = next(vol, ctx)
+  if ctx.mapId and ctx.mapId:find("POKECENTER") then
+    return vol * 0.5  -- muffled indoors
+  end
+  return vol
+end)
+```
+
+Checkpoint: centers are quieter; the hook re-runs every frame while
+wrapped so tile-distance ramps work too (`ctx.x` / `ctx.y`).

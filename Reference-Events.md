@@ -83,6 +83,7 @@ may rewrite `species`, `level`, and `nickname` before the mon is built.
 | `world.blacked_out` | `{ save, healTarget }` | `src/world/OverworldController.lua` |
 | `world.block_replaced` | `{ mapId, bx, by, block }` | `src/world/OverworldController.lua` |
 | `world.object_toggled` | `{ mapId, objName, visible }` | `src/world/WorldAPI.lua` |
+| `world.tod_changed` | `{ tod, previous, mapId }` | `src/world/OverworldController.lua` (`timeOfDay` — when `world.tod` returns a new period) |
 | `flag.changed` | `{ name, value }` | `src/script/Flags.lua` (set and clear) |
 
 ## Scripts and screens

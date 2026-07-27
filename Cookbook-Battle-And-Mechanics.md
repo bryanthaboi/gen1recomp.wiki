@@ -107,3 +107,81 @@ to reach non-species pics such as the player's trainer back sprite.
 Anchoring and the send-out grow are handled for you
 (`src/battle/BattleState.lua` `resolveBattleScale`, `frontPlacement`,
 `backPlacement`).
+
+## R38 — Gen-2-like ruleset toggles
+
+`rulesets` accept unknown fields. Ship a derived ruleset (see
+`example_weather`) and gate quirks the engine already reads:
+
+| Field | `gen1_faithful` | `modern_clean` |
+|---|---|---|
+| `oneIn256Miss` | true | false |
+| `focusEnergyBug` | true | false |
+| `critUsesBaseSpeed` | true | true |
+| `enemyUnlimitedPP` | true | false |
+| `hyperBeamSkipRechargeOnKO` | true | false |
+
+<!-- snippet: run -->
+```lua
+local base = mod.content.rulesets:get("gen1_faithful")
+local clean = {}
+for k, v in pairs(base) do clean[k] = v end
+clean.name = "CLEAN"
+clean.oneIn256Miss = false
+clean.focusEnergyBug = false
+clean.enemyUnlimitedPP = false
+clean.hyperBeamSkipRechargeOnKO = false
+mod.content.rulesets:register("clean_gen1", clean)
+```
+
+Checkpoint: pick `CLEAN` in Options → RULESET; enemies spend PP, 1/256
+misses are gone, and Hyper Beam always recharges. Type-chart Gen-2 fixes
+go through `mod.content.type_chart` separately.
+
+## R39 — Shiny indicator overlay
+
+<!-- snippet: run -->
+```lua
+local Stats = require("src.pokemon.Stats")
+mod.hooks:wrap("battle.overlay", function(next, battle)
+  next(battle)
+  local mon = battle.enemy and battle.enemy.mon
+  if mon and Stats.isShiny(mon.dvs) then
+    mod.ui.Font.draw("*", 8, 8)  -- stand-in sparkle
+  end
+end)
+```
+
+Checkpoint: a gift / stationary / fishing mon with shiny DVs shows the
+marker; random grass encounters almost never will (Gen 1 DV odds).
+
+## R49 — Pick Pokémon sprites on the fly
+
+Content freezes after load, so you cannot `pokemon:patch` a skin mid-
+session. Use `pokemon.sprite` (and `pokemon.icon` for the party menu):
+
+<!-- snippet: run -->
+```lua
+-- store the player's pick on the mon somehow (mod.save, a link_fields
+-- bag field, nickname tag, …); this example reads mon.skin
+mod.hooks:wrap("pokemon.sprite", function(next, path, ctx)
+  path = next(path, ctx)
+  local skin = ctx.mon and ctx.mon.skin
+  if not skin then return path end
+  ctx.trueColor = true
+  local side = ctx.side == "back" and "back" or "front"
+  return mod.assets:path(("skins/%s_%s_%s.png"):format(ctx.species, skin, side))
+end)
+
+mod.hooks:wrap("pokemon.icon", function(next, path, ctx)
+  path = next(path, ctx)
+  local skin = ctx.mon and ctx.mon.skin
+  if not skin then return path end
+  return mod.assets:path(("skins/%s_%s_icon.png"):format(ctx.species, skin))
+end)
+```
+
+Checkpoint: after setting `mon.skin = "alt"`, the summary / dex / battle
+pics and party icon all show the alt art without restarting. Battle pics
+resolve when the battler is built — switch out and back (or start a new
+fight) to refresh mid-battle.

@@ -44,6 +44,18 @@ thing. Each recipe links the concept page that explains its mechanism.
 | R35 | Export an inter-mod API | `mod.exports` + `mod.find` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
 | R36 | Scale a battle sprite | `battle_sprite_scales:register` / `pokemon:patch` | [Battle and Mechanics](Cookbook-Battle-And-Mechanics) |
 | R37 | Reshape Oak's intro speech | `hooks:wrap("intro.oak_speech.build")` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
+| R38 | Gen-2-like ruleset toggles | `rulesets` + `hyperBeamSkipRechargeOnKO` | [Battle and Mechanics](Cookbook-Battle-And-Mechanics) |
+| R39 | Shiny indicator overlay | `battle.overlay` + `Stats.isShiny` | [Battle and Mechanics](Cookbook-Battle-And-Mechanics) |
+| R49 | Pick Pokémon sprites on the fly | `pokemon.sprite` / `pokemon.icon` | [Battle and Mechanics](Cookbook-Battle-And-Mechanics) |
+| R40 | Running shoes | `movement.speed` | [World and Scripting](Cookbook-World-And-Scripting) |
+| R41 | Day / night palette | `world.tod` + `map.palette` | [World and Scripting](Cookbook-World-And-Scripting) |
+| R42 | Slower / faster warp fades | `transitions:patch("warp_fade")` | [World and Scripting](Cookbook-World-And-Scripting) |
+| R43 | CD-quality map soundtrack | `music:override({file=})` | [Audio](Cookbook-Audio) |
+| R44 | Distance / indoor music volume | `music.volume` | [Audio](Cookbook-Audio) |
+| R45 | Bag wrap / page-jump / hold-scroll | `ui.list_menu` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
+| R46 | Digits on the naming screen | `ui.naming.grid` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
+| R47 | Wider survey zoom | `zoom.range` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
+| R48 | Super Game Boy border | `render.letterbox` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
 
 No recipe reaches the total-conversion tier — that is a guided rung
 ([Tutorial 12](Tutorial-12-Mini-Total-Conversion)), not a copy-paste

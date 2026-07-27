@@ -123,3 +123,69 @@ survives under `save.modData[<id>].snack`. Anchor on vanilla step ids
 [Reference: Hooks](Reference-Hooks)). Pics take `"oak"` / `"rival"` /
 `"player"`, a species id, or `{ type = "image", path = mod.path .. "/art.png" }`.
 Worked example: `mods/examples/example_silly_oak`.
+
+## R45 — Bag wrap, page-jump, hold-to-scroll
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("ui.list_menu", function(next, opts, ctx)
+  opts = next(opts, ctx) or opts
+  if ctx.kind == "bag" then
+    opts.wrap, opts.pageJump, opts.keyRepeat = true, true, true
+  end
+  return opts
+end)
+```
+
+Checkpoint: the bag wraps top↔bottom, Left/Right jump a page, and
+holding Up/Down scrolls. Other lists (`kind` unset) stay vanilla.
+
+## R46 — Digits on the naming screen
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("ui.naming.grid", function(next, grid, ctx)
+  grid = next(grid, ctx)
+  local out = {}
+  for i, row in ipairs(grid) do out[i] = row end
+  out[4] = { "0", "1", "2", "3", "4", "5", "6", "7", "8" }
+  return out
+end)
+```
+
+Checkpoint: NEW NAME can pick digits. Keep an `"ED"` cell and a
+single-cell case-switch row so confirm / case-flip still work.
+
+## R47 — Wider survey zoom
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("zoom.range", function(next, lo, hi, S)
+  lo, hi = next(lo, hi, S)
+  return lo - S, hi  -- another full fit-scale of survey-out
+end)
+```
+
+Checkpoint: hotkey `4` / the ZOOM row reach sub-1 scales so more of the
+region fits on screen.
+
+## R48 — Super Game Boy border
+
+<!-- snippet: run -->
+```lua
+local border
+mod.events:on("game.ready", function()
+  border = love.graphics.newImage(mod.assets:path("assets/sgb_border.png"))
+end)
+mod.hooks:wrap("render.letterbox", function(next, ctx)
+  next(ctx)
+  if not border or ctx.worldActive then return end
+  love.graphics.setColor(1, 1, 1, 1)
+  love.graphics.draw(border, 0, 0, 0,
+    ctx.ww / border:getWidth(), ctx.wh / border:getHeight())
+end)
+```
+
+Checkpoint: menus / battles show your border in the letterbox; survey
+zoom (`worldActive`) skips it so the world fill is undisturbed. For
+post-process approaches see `render_pipelines`.

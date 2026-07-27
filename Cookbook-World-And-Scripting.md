@@ -107,3 +107,60 @@ mod.content.maps:patch("PALLET_TOWN", {
 Checkpoint: walking off Pallet Town's east edge enters MODROUTE and
 back. Both directions are needed; `blocks` must count
 `width * height`. Full treatment: [Tutorial 07](Tutorial-07-New-Map).
+
+## R40 — Running shoes
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("movement.speed", function(next, frames, ctx)
+  frames = next(frames, ctx)
+  if not ctx.onBike and ctx.input and ctx.input:isDown("b") then
+    return math.max(1, math.floor(frames / 2))
+  end
+  return frames
+end)
+```
+
+Checkpoint: hold B on foot to move at bike cadence; the bicycle itself
+is unchanged. `ctx.surfing` is also available if you want surf dash.
+
+## R41 — Day / night palette
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("world.tod", function(next, tod, ctx)
+  -- 512 steps ≈ a short day cycle for demos
+  local period = math.floor((ctx.steps or 0) / 512) % 2
+  return period == 0 and "DAY" or "NIGHT"
+end)
+
+mod.hooks:wrap("map.palette", function(next, name, map, ctx)
+  name = next(name, map, ctx)
+  if ctx and ctx.tod == "NIGHT" and name == "ROUTE" then
+    return "CAVE"  -- stand-in night tint
+  end
+  return name
+end)
+
+mod.events:on("world.tod_changed", function(ev)
+  mod.log:info("time of day -> %s", ev.tod)
+end)
+```
+
+Checkpoint: after enough steps the overworld palette flips and
+`world.tod_changed` fires. Heavier lighting / rain overlays belong on
+`render.zones` or a `render_pipelines` `present` pass
+([Rendering pipelines](https://github.com/bryanthaboi/pokemon-gen1-recomp-project/blob/main/docs/modding.md)).
+
+## R42 — Slower / faster warp fades
+
+Warp fades already live in the `transitions` registry (`warp_fade`,
+`white_flash`). Retiming them is a patch, not a new hook:
+
+<!-- snippet: run -->
+```lua
+mod.content.transitions:patch("warp_fade", { frames = 30 })  -- slower
+```
+
+Checkpoint: door warps linger longer. Battle wipe styles use the same
+registry via `transition.style`.

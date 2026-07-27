@@ -121,7 +121,8 @@ game. Implementation: `src/world/WorldAPI.lua`.
 
 Mod code may `require` exactly two engine modules without the
 `engine_internals` permission: `src.mods.Semver` (range-check another
-mod's exports) and `src.audio.ChipAsm` (author chip music and sfx).
+mod's exports), `src.audio.ChipAsm` (author chip music and sfx), and
+`src.pokemon.Stats` (`Stats.isShiny` / `Stats.calc` for indicator mods).
 Everything else under `src.` is unsupported-and-may-break; under
 `POKEPORT_DEV=1` an undeclared require logs a warning naming the mod and
 module.
