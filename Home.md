@@ -73,7 +73,7 @@ per-mod state, errors, and options.
   and [compatibility](Concepts-Compatibility).
 - **Tutorials** — a dependency-ordered ladder from a ten-minute first mod
   to a mini total conversion. Each rung is a runnable mod with a checkpoint.
-- **[Cookbook](Cookbook)** — 35 task-sized recipes for people who already
+- **[Cookbook](Cookbook)** — 37 task-sized recipes for people who already
   know the ladder and need one thing.
 - **Reference** — the registry catalog, the event and hook catalogs, the
   `mod` object, and the manifest, each written from the engine source it

@@ -24,7 +24,7 @@ python3 tools/modkit.py scaffold my_conversion --profile total_conversion
 | Surface | Mechanism |
 |---|---|
 | The world | `maps` / `tilesets` / `encounters` registries; `field` (ledges, hidden items, fly network, town map, badge gates) |
-| The boot flow | `field.boot` — spawn, names, money, naming presets, `screens = { splash, title, newGame }` resolved through the `screens` registry |
+| The boot flow | `field.boot` — spawn, names, money, naming presets, `screens = { splash, title, newGame }` resolved through the `screens` registry. To keep OakSpeech but add questions / sprite beats / answers, wrap [`intro.oak_speech.build`](Reference-Hooks) instead of replacing `newGame` |
 | The roster | `pokemon` / `moves` / `type_chart` / `statuses` / `move_effects` / `growth_rates` / `evolution_methods` |
 | The people | `trainers` / `ai_classes`; NPCs as map `objects` + `map_scripts` |
 | The story | `map_scripts` (compose; an `override` chain excludes the vanilla contribution per map), `commands`, `tokens`, `text`, `text_pointers` |

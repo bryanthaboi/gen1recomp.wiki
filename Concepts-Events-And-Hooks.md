@@ -57,7 +57,8 @@ end, priority)
 - `next(...)` with no arguments forwards the current arguments unchanged;
   passing arguments rewrites them for everything downstream.
 - Return what the site expects. A hook that returns a wrong type at a UI
-  site (`ui.start_menu.items` and friends) is discarded with a logged
+  site (`ui.start_menu.items`, `intro.oak_speech.build`, and friends) is
+  discarded with a logged
   error and the vanilla value is kept.
 - Error isolation (`src/mods/Hooks.lua:call`): a link that throws before
   calling `next` is skipped and the chain continues; a link that throws

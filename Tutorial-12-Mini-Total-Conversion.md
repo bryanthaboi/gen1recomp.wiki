@@ -72,6 +72,13 @@ mods/tutorial_12_tc/
    Outcome: boot shows your title; NEW GAME runs your intro instead of
    the Oak speech.
 
+   Prefer keeping `OakSpeech` when you only need extra questions, sprite
+   swaps, or answers in `mod.save`: wrap
+   [`intro.oak_speech.build`](Reference-Hooks) (cookbook
+   [R37](Cookbook-UI-And-Infrastructure#r37--reshape-oaks-intro-speech),
+   example `mods/examples/example_silly_oak`). Replace `newGame` when the
+   whole premise is yours.
+
 4. **Scale the world's constants.** Dex size, badges, party rules — all
    data:
 

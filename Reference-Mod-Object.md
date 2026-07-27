@@ -81,6 +81,9 @@ first touch.
 | `mod.ui.insertBefore(items, anchorLabel, item)` | anchored menu insertion (missing anchor appends) |
 | `mod.ui.insertAfter(items, anchorLabel, item)` | same, after the anchor |
 | `mod.ui.removeLabel(items, label)` | remove a row by label |
+| `mod.ui.insertStepBefore(steps, anchorId, step)` | Oak-speech step insertion ([`intro.oak_speech.build`](Reference-Hooks)) |
+| `mod.ui.insertStepAfter(steps, anchorId, step)` | same, after the anchor id |
+| `mod.ui.removeStep(steps, id)` | drop a step by id |
 
 ## World facade
 

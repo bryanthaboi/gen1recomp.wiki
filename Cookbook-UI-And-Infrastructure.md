@@ -86,3 +86,40 @@ Checkpoint: the dependent loads after colorlib and calls its export;
 with colorlib absent, `find` returns nil and the branch skips.
 Range-check `color.version` with `require("src.mods.Semver")` (a
 supported require) before relying on a shape.
+
+## R37 — Reshape Oak's intro speech
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("intro.oak_speech.build", function(next, steps, speech)
+  steps = next(steps, speech)
+  mod.ui.insertStepAfter(steps, "demo_mon", {
+    id = "show_mew",
+    kind = "say",
+    pic = { type = "pokemon", id = "MEW" },
+    reveal = "wipe",
+    cry = "MEW",
+    text = "This is MEW.\nKeep it quiet.",
+  })
+  mod.ui.insertStepBefore(steps, "ask_rival_name", {
+    id = "snack_pick",
+    kind = "choice",
+    pic = "oak",
+    saveKey = "snack",
+    text = "Pick a snack.",
+    choices = { "BERRIES", "LEFTOVERS", "OLD ROD" },
+  })
+  return steps
+end)
+
+mod.events:on("intro.oak_speech.answered", function(ev)
+  if ev.saveKey then mod.save:set(ev.saveKey, ev.value) end
+end)
+```
+
+Checkpoint: NEW GAME shows the MEW beat and the snack menu; the pick
+survives under `save.modData[<id>].snack`. Anchor on vanilla step ids
+(`oak_welcome`, `demo_mon`, `name_player`, ... — see
+[Reference: Hooks](Reference-Hooks)). Pics take `"oak"` / `"rival"` /
+`"player"`, a species id, or `{ type = "image", path = mod.path .. "/art.png" }`.
+Worked example: `mods/examples/example_silly_oak`.

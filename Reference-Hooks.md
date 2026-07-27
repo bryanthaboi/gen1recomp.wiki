@@ -73,11 +73,13 @@ end)
 | `ui.party.submenu` | `game, items, mon, ctx = { battle, overworld }` | the items list | `src/ui/PartyMenu.lua` |
 | `ui.options.rows` | `game, rows` | the rows list | `src/ui/OptionsMenu.lua` |
 | `ui.pc.items` | `game, items` | the items list | `src/world/OverworldController.lua` (the PC menu) |
+| `intro.oak_speech.build` | `steps, speech` | the steps list | `src/ui/OakSpeech.lua` (`buildSteps`) |
 | `link.fingerprint` | `data, mods` | the digest string | `src/link/Fingerprint.lua` (`compute`) |
 
-The four `ui.*` list hooks type-check the result: return anything but a
-table and the vanilla list is kept with a logged error. Insert with the
-`mod.ui` helpers rather than raw `table.insert` when position matters:
+The four `ui.*` list hooks and `intro.oak_speech.build` type-check the
+result: return anything but a table and the vanilla list is kept with a
+logged error. Insert with the `mod.ui` helpers rather than raw
+`table.insert` when position matters:
 
 <!-- snippet: run -->
 ```lua
@@ -92,3 +94,53 @@ end)
 
 Entries are `{ label, onSelect }`; anchors are stable labels
 (`"POKéDEX"`, `"OPTION"`, `"QUIT"`, ...), and a missing anchor appends.
+
+### Oak speech steps
+
+`intro.oak_speech.build` reshapes the NEW GAME naming sequence without
+replacing the whole screen. Call `next(steps, speech)` first, then
+insert against stable step ids with `mod.ui.insertStepBefore` /
+`insertStepAfter` / `removeStep`:
+
+| Vanilla id | Kind | What it does |
+|---|---|---|
+| `oak_welcome` | `say` | Oak fades in + welcome text |
+| `demo_mon` | `demo` | flipped demo species wipe + cry + text |
+| `world_spiel` | `say` | pets / fights / profession |
+| `ask_player_name` | `say` | "First, what is your name?" over the player pic |
+| `name_player` | `name` | naming screen → `save.player.name` |
+| `ask_rival_name` | `say` | rival intro over the rival pic |
+| `name_rival` | `name` | naming screen → `save.player.rival` |
+| `legend` | `say` | "your very own POKéMON legend..." |
+| `shrink` | `shrink` | shrink-away into the overworld sprite |
+
+Step kinds a mod may add: `say`, `demo`, `name`, `choice`, `yesno`,
+`pic`, `shrink`, `fn`. Pics accept `"oak"` / `"rival"` / `"player"`, a
+species id, or `{ type = "trainer"|"pokemon"|"player"|"image"|"sprite",
+... }`. A `saveKey` on `choice` / `yesno` / `name` is mirrored onto
+`speech.answers` and fired through
+[`intro.oak_speech.answered`](Reference-Events).
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("intro.oak_speech.build", function(next, steps, speech)
+  steps = next(steps, speech)
+  mod.ui.insertStepAfter(steps, "oak_welcome", {
+    id = "my_quiz",
+    kind = "choice",
+    pic = "oak",
+    saveKey = "starter_bias",
+    text = "Pick a type.",
+    choices = { "FIRE", "WATER", "GRASS" },
+  })
+  return steps
+end)
+
+mod.events:on("intro.oak_speech.answered", function(ev)
+  if ev.saveKey then mod.save:set(ev.saveKey, ev.value) end
+end)
+```
+
+Worked example: `mods/examples/example_silly_oak`. To replace the whole
+speech instead, point `field.boot.screens.newGame` at your own screen
+([Tutorial 12](Tutorial-12-Mini-Total-Conversion)).

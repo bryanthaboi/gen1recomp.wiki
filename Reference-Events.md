@@ -94,6 +94,23 @@ may rewrite `species`, `level`, and `nickname` before the mon is built.
 | `screen.pushed` | `{ state }` | `src/core/StateStack.lua` |
 | `screen.popped` | `{ state }` | `src/core/StateStack.lua` |
 
+## Intro (Oak speech)
+
+Fired from `src/ui/OakSpeech.lua` during NEW GAME. The step list itself
+is reshaped through [`intro.oak_speech.build`](Reference-Hooks).
+
+| Event | Payload | Emit site |
+|---|---|---|
+| `intro.oak_speech.started` | `{ speech, steps }` | `OakSpeech:enter` (after the build hook) |
+| `intro.oak_speech.step` | `{ speech, step, index }` | each `advance` into a step |
+| `intro.oak_speech.answered` | `{ speech, step, index, label, value, saveKey }` | after a `name` / `choice` / `yesno` |
+| `intro.oak_speech.finished` | `{ speech, answers }` | just before the screen pops |
+
+`answered.value` keeps booleans (`false` is not collapsed to the label).
+Write durable answers with `mod.save:set(ev.saveKey, ev.value)` — they
+land in `save.modData[<id>]` once the slot is adopted
+([Save Model](Concepts-Save-Model)).
+
 ## Audio
 
 | Event | Payload | Emit site |
