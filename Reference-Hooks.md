@@ -26,6 +26,7 @@ current arguments unchanged.
 | `exp.gain` | `ctx = { defeatedDef, level, isTrainer, participants, traded, mon }` | the exp number | `src/battle/Experience.lua` |
 | `pokemon.sprite` | `path, ctx = { species, side = "front"\|"back", kind, mon?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (battle + menus) |
 | `pokemon.icon` | `path, ctx = { species, mon, name?, data, kind = "icon" }` | party-icon image path | `src/pokemon/Sprites.lua` / `PartyMenu` |
+| `player.sprite` | `path, ctx = { side = "back"\|"front", kind, demo, battle?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (`playerPath`) — battle, intro, trainer card, Hall of Fame |
 
 `pokemon.sprite` / `pokemon.icon` stay live after content freeze — the
 way to swap skins mid-session without patching registries. Persist the
@@ -49,6 +50,36 @@ end)
 `"trade"`, `"title"`, `"oak"`, or `"credits"`. Battle pics are resolved
 when the battler is built; reopen the summary / party menu (or rebuild
 the battler) to pick up a mid-fight change.
+
+`player.sprite` is the same seam for the player's *own* trainer art: the
+battle back pic (`RedPicBack`), the catch-tutorial old man
+(`OldManPicBack`), and the front pic the intro, trainer card and Hall of
+Fame share (`RedPicFront`). The vanilla paths come from
+[`field.playerPics`](Reference-Registries#field); the hook runs on top of
+whatever that resolved to, so the pic can follow save state the registry
+cannot see:
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("player.sprite", function(next, path, ctx)
+  path = next(path, ctx)
+  if ctx.demo then return path end          -- leave the old man alone
+  local outfit = mod.save:get("outfit")
+  if not outfit then return path end
+  return mod.assets:path(("art/%s_%s.png"):format(outfit, ctx.side))
+end)
+```
+
+`ctx.kind` is `"battle"`, `"intro"`, `"trainer_card"` or `"hof"`.
+`ctx.side` is `"back"` (battle only) or `"front"`; `ctx.demo` is true for
+the catch tutorial's old man, and `ctx.battle` is the live battle when
+`ctx.kind == "battle"`. The path you return is loaded through the same
+pipeline as the vanilla one, so a replacement back pic keeps the SGB
+recolor, the fade-to-white on transitions, the transparent-padding
+measurement that keeps feet flush on the text-box top, and
+`battle_sprite_scales` lookups (register *your* path to rescale it). The
+back pic is resolved once, in `BattleState:enter` — a change made
+mid-battle shows on the next one.
 
 Example — a global difficulty scaler:
 

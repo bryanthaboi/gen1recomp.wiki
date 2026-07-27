@@ -189,6 +189,7 @@ accepted and merged as-is.
 | `flyOrder` | list of string |
 | `hiddenItems` | map of string -> list of {item, x, y} |
 | `ledges` | list of {facing, input, ledgeTile, standingTile, tileset?} |
+| `playerPics` | {back?, demoBack?, front?} |
 | `townMap` | {background?, cursorOrder?, gridPixelSize?, locations?, nest?} |
 
 ```lua
@@ -433,6 +434,29 @@ mod.content.palettes:override("MEWMON", { {255,255,255}, ... })
 mod.content.pokemon:patch("MEW", { baseStats = { attack = 120 } })
 ```
 
+## render_pipelines
+
+- semantics: `record`
+- target: `Data.render_pipelines`
+
+| field | type | required |
+|---|---|---|
+| `available` | function | no |
+| `drawWorld` | function | no |
+| `gate` | function | no |
+| `hotkey` | string | no |
+| `invalidate` | function | no |
+| `label` | string | yes |
+| `levels` | list of string | no |
+| `present` | function | no |
+| `priority` | number | no |
+| `update` | function | no |
+| `worldPresent` | function | no |
+
+```lua
+mod.content.render_pipelines:register("voxel", { label = "VOXEL", levels = { "OFF", "15", "35", "50" }, drawWorld = fn })
+```
+
 ## rulesets
 
 - semantics: `record`
@@ -505,6 +529,16 @@ mod.content.sprites:register("SPRITE_HERO", { image = "...", frames = 6 })
 
 ```lua
 mod.content.statuses:patch("BRN", { catchBonus = 12 })
+```
+
+## strings
+
+- semantics: `record`
+- target: `Data.strings`
+- value: string
+
+```lua
+mod.content.strings:override("But, it failed!", "Echec !")
 ```
 
 ## text

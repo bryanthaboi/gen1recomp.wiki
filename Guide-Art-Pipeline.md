@@ -176,6 +176,45 @@ The rule below applies either way: an original sprite you drew ships
 freely; a recolor *derived from* the vanilla sprite must go through an
 asset transform, never shipped pixels.
 
+## Player trainer art
+
+The field sprite above is only how the player looks *walking*. The
+trainer art is a third set, separate from both the `sprites` registry and
+any `pokemon` record:
+
+| pic | vanilla asset | size | drawn by |
+|---|---|---|---|
+| battle back | `battle/redb.png` | 32×32 at 2x | the battle intro, until "Go!" |
+| catch-tutorial back | `battle/oldmanb.png` | 32×32 at 2x | the old man's demo battle |
+| front | `trainer_card/red.png` | 56×56 at 1x | Oak's intro, trainer card, Hall of Fame |
+
+`overrides/battle/redb.png` and `overrides/trainer_card/red.png` replace
+them with no code, exactly like the sprite sheets above. To point at your
+own paths instead — a total conversion whose hero has nothing to do with
+the vanilla layout — patch
+[`field.playerPics`](Reference-Registries#field):
+
+<!-- snippet: illustrative -->
+```lua
+mod.content.field:patch("playerPics", {
+  back  = mod.assets:path("art/hero_back.png"),
+  front = mod.assets:path("art/hero_front.png"),
+})
+```
+
+**Authoring the back pic.** It draws at 2x, which is why the vanilla art
+is a 32×32 sheet that reads as 64×64 on screen — author at the small
+size and let the engine double it, or the pixels will not match the rest
+of the frame. Placement is measured, not fixed: the engine finds the
+transparent rows below your art and sits the last opaque row on the
+text-box top, so height is yours to choose. `battle_sprite_scales` takes
+a different multiplier keyed on your path (R50 in the
+[Cookbook](Cookbook-Battle-And-Mechanics)).
+
+Both pics are also live behind the `player.sprite`
+[hook](Reference-Hooks), which is how a pic follows an outfit or story
+choice the registry cannot see.
+
 ## The rule
 
 Distribute the transform, never the pixels. `modkit lint` (MK301–MK304)

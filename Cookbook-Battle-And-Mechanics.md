@@ -185,3 +185,63 @@ Checkpoint: after setting `mon.skin = "alt"`, the summary / dex / battle
 pics and party icon all show the alt art without restarting. Battle pics
 resolve when the battler is built — switch out and back (or start a new
 fight) to refresh mid-battle.
+
+## R50 — Swap the player's trainer art
+
+The player's own pics are three assets: the battle back pic
+(`battle/redb.png`), the catch tutorial's old man (`battle/oldmanb.png`),
+and the front pic the intro, trainer card and Hall of Fame share
+(`trainer_card/red.png`). Three routes reach them, cheapest first.
+
+**One flat replacement, no code.** Drop the PNGs in `overrides/`; they
+shadow the generated cache wherever those pics are drawn:
+
+```text
+mods/my_mod/overrides/battle/redb.png
+mods/my_mod/overrides/trainer_card/red.png
+```
+
+**Your own art, by path.** A total conversion that ships a different
+hero points [`field.playerPics`](Reference-Registries#field) at it
+instead — no dependency on the vanilla path layout:
+
+<!-- snippet: run -->
+```lua
+mod.content.field:patch("playerPics", {
+  back  = mod.assets:path("art/hero_back.png"),
+  front = mod.assets:path("art/hero_front.png"),
+})
+```
+
+**Per-save or conditional.** `field` freezes after load, so a pic that
+follows an outfit / gender / story choice goes through the
+[`player.sprite`](Reference-Hooks) hook, which stays live:
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("player.sprite", function(next, path, ctx)
+  path = next(path, ctx)
+  if ctx.demo then return path end
+  local outfit = mod.save:get("outfit") or "default"
+  return mod.assets:path(("art/%s_%s.png"):format(outfit, ctx.side))
+end)
+```
+
+Back pics are drawn at 2x with their feet flush on the text-box top, and
+the engine measures your PNG's transparent rows to place it — so art of
+any height grounds correctly with no offsets to tune. To draw it at
+another size, register *your* path (not the vanilla one) in
+`battle_sprite_scales`:
+
+<!-- snippet: run -->
+```lua
+mod.content.battle_sprite_scales:register("hero_back", {
+  path = mod.assets:path("art/hero_back.png"),
+  scale = 2.5,
+})
+```
+
+Checkpoint: start any battle — the new back pic slides in with the
+intro, stands with its feet on the text box, and clears on "Go!". The
+trainer card and Hall of Fame show the new front pic. Setting the outfit
+key mid-game changes the pic from the next battle on.

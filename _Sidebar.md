@@ -44,6 +44,7 @@
 
 - [Art Pipeline](Guide-Art-Pipeline)
 - [Audio Authoring](Guide-Audio-Authoring)
+- [Translations](Guide-Translations)
 - [Total Conversions](Guide-Total-Conversions)
 - [Link Compatibility](Guide-Link-Compatibility)
 - [Publishing a Mod](Guide-Publishing)
