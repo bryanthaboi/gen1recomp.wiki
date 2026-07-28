@@ -287,8 +287,8 @@ original pixel dimensions exactly; a 2x repaint is a different tileset
 record, not a drop-in override.
 
 Everything else in the contract still applies: stay on the four gray
-shades and the sheet picks up every map palette, day/night tint and the
-GBC pack for free, because the recolor runs off the *resolved* image. To
+shades and the sheet picks up every map palette and the GBC pack for
+free, because the recolor runs off the *resolved* image. To
 hand-paint real color instead, set `trueColor = true` on the `tilesets`
 record — the one thing in a texture pack that needs Lua:
 
