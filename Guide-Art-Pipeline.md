@@ -22,7 +22,8 @@ contract picks up map/battle palettes for free. Battle pics treat shade 0
   `walker = true`. See
   [Overworld character sprites](#overworld-character-sprites).
 - Tilesets: a sheet plus block definitions — each block a row of 16 tile
-  ids ([Reference: Registries](Reference-Registries)).
+  ids ([Reference: Registries](Reference-Registries)). See
+  [Texture packs](#texture-packs).
 - Want full color instead? Set `trueColor = true` on the record
   (`pokemon`, `tilesets`, `sprites`) and the palette pass leaves your
   image alone.
@@ -215,9 +216,113 @@ Both pics are also live behind the `player.sprite`
 [hook](Reference-Hooks), which is how a pic follows an outfit or story
 choice the registry cannot see.
 
+## Texture packs
+
+A texture pack is the `overrides/` path taken all the way: a mod whose
+entry file is empty and whose whole payload is a tree of PNGs. **You do
+not invent the filenames.** The import writes the decoded cache to
+`assets/generated/` under the LÖVE save directory
+([Getting Started](Getting-Started)), and `Assets.resolve`
+(`src/render/Assets.lua`) rewrites every load of
+`assets/generated/<rel>` to `mods/<id>/overrides/<rel>` when that file
+exists. So the cache *is* the naming guide — open it, copy the relative
+path, put your PNG at the same place:
+
+```text
+mods/my_pack/
+  manifest.json
+  main.lua                  -- may be empty; `entry` is still required
+  overrides/
+    tilesets/overworld.png  -- shadows assets/generated/tilesets/overworld.png
+    sprites/red.png
+    battle/front/mew.png
+    icons/quadruped.png
+```
+
+Nothing declares the tree. There is no asset list in the manifest, no
+`register` call, no naming convention to learn beyond the cache's own —
+a file that matches a cache path is used, a file that matches nothing is
+ignored silently. The highest-priority enabled mod wins a contested path,
+and a hand-authored override beats any transform output.
+
+### The tileset sheets
+
+Nineteen sheets cover all 24 `TILESET_*` ids, so several ids repaint
+together — the Museum rides on `gate.png`, the Mart on `pokecenter.png`:
+
+| File | Size | Tiles | Tileset ids drawing from it |
+|---|---|---|---|
+| `overworld.png` | 128×48 | 96 | `OVERWORLD` |
+| `gate.png` | 128×48 | 96 | `GATE`, `FOREST_GATE`, `MUSEUM` |
+| `pokecenter.png` | 128×48 | 96 | `POKECENTER`, `MART` |
+| `gym.png` | 128×48 | 96 | `GYM`, `DOJO` |
+| `reds_house.png` | 128×40 | 80 | `REDS_HOUSE_1`, `REDS_HOUSE_2` |
+| `cemetery.png` | 128×48 | 96 | `CEMETERY` |
+| `facility.png` | 128×48 | 96 | `FACILITY` |
+| `forest.png` | 128×48 | 96 | `FOREST` |
+| `house.png` | 128×48 | 96 | `HOUSE` |
+| `interior.png` | 128×48 | 96 | `INTERIOR` |
+| `lab.png` | 128×48 | 96 | `LAB` |
+| `lobby.png` | 128×48 | 96 | `LOBBY` |
+| `mansion.png` | 128×48 | 96 | `MANSION` |
+| `ship.png` | 128×48 | 96 | `SHIP` |
+| `ship_port.png` | 128×48 | 96 | `SHIP_PORT` |
+| `cavern.png` | 128×40 | 80 | `CAVERN` |
+| `club.png` | 128×40 | 80 | `CLUB` |
+| `plateau.png` | 128×40 | 80 | `PLATEAU` |
+| `underground.png` | 128×16 | 32 | `UNDERGROUND` |
+
+Three more live in the same directory and are not tilesets at all:
+`flower1.png`, `flower2.png`, `flower3.png` (8×8 each, the animated
+flower cycle) and `spinners.png` (32×8, the four spinner-arrow blur
+frames). They resolve through `overrides/tilesets/` like everything else.
+
+### Keep the grid
+
+`TileRenderer.new` (`src/render/TileRenderer.lua`) cuts the atlas into
+hard 8×8 quads and indexes them by the record's `tilesPerRow`. A tile id
+is a position in that grid, so **an upscaled sheet does not render
+upscaled — it renders as the wrong tiles.** Replacement art keeps the
+original pixel dimensions exactly; a 2x repaint is a different tileset
+record, not a drop-in override.
+
+Everything else in the contract still applies: stay on the four gray
+shades and the sheet picks up every map palette, day/night tint and the
+GBC pack for free, because the recolor runs off the *resolved* image. To
+hand-paint real color instead, set `trueColor = true` on the `tilesets`
+record — the one thing in a texture pack that needs Lua:
+
+<!-- snippet: run -->
+```lua
+mod.content.tilesets:patch("OVERWORLD", { trueColor = true })
+```
+
+Block definitions, collision, door and warp tiles are untouched by any of
+this. A pack repaints what a tile *looks* like; it never moves what a
+tile *does*. Changing the layout means patching `blocks` on the record
+([Reference: Registries](Reference-Registries)), which is a map mod, not
+a texture pack.
+
+### Beyond tilesets
+
+The same mechanism covers every generated root, which is what makes a
+whole-game pack possible without a line of code: `sprites/` (overworld
+characters), `battle/front/` and `battle/back/`, `icons/`, `fonts/`,
+`title/`, `townmap/`, `intro/`, `credits/`, `slots/`, `trade/`, `fx/`,
+`trainer_card/`, `emotes.png`. Match each one's shape — the sheet layouts
+are in [the pixel contract](#the-pixel-contract) and
+[Overworld character sprites](#overworld-character-sprites).
+
 ## The rule
 
 Distribute the transform, never the pixels. `modkit lint` (MK301–MK304)
 and `modkit pack` compare candidate assets against cache-derived
 signatures and refuse matches — byte-identical *and* perceptually near-
 duplicate. Original art is yours to ship freely; it never hits the lint.
+
+This is the line a [texture pack](#texture-packs) has to watch, because
+both halves live in the same `overrides/` tree and look identical on
+disk. A sheet you drew is a shipped PNG. A sheet you made by opening the
+extracted one and recoloring it is derived, however much you changed —
+it ships as a recipe in `transforms.lua`, writing to the same
+cache-relative path, and the player's own cache supplies the pixels.
