@@ -9,7 +9,10 @@ can install, and the rules that bind it.
    range-check you), a `description` the manager can show, an honest
    `profile`, `game_version` pinned only if you rely on something
    version-specific, `affects_link` stated when the profile default is
-   wrong ([Link Compatibility](Guide-Link-Compatibility)).
+   wrong ([Link Compatibility](Guide-Link-Compatibility)). Set
+   `github` to `owner/repo` if you want launcher Update / Versions.
+   Mark unfinished work `experimental` so it stays off until the player
+   confirms enable ([Manifest](Reference-Manifest)).
 2. **`README.md`** — what the mod does, how to install it, and the
    regenerate instructions for any transform-derived art.
 3. **`DIFFERENCES.md`** — what you change from vanilla, in the format of
@@ -23,7 +26,7 @@ can install, and the rules that bind it.
    python3 tools/modkit.py lint my_mod
    ```
 
-5. **Pack.**
+5. **Pack** (hand zip / `.modpkg`) **or publish Releases from GitHub.**
 
    ```sh
    python3 tools/modkit.py pack my_mod -o my_mod-1.0.0.modpkg
@@ -32,6 +35,21 @@ can install, and the rules that bind it.
    `pack` re-runs both gates at strict level — any finding refuses the
    package — and zips the directory. Users unpack into their `mods/`
    folder ([Getting Started](Getting-Started)).
+
+   For GitHub-hosted updates, put the mod in its own repo, set
+   `"github": "owner/repo"` on the manifest, and add the release
+   workflow:
+
+   ```sh
+   python3 tools/modkit.py set-github my_mod owner/repo   # if the field is missing
+   python3 tools/modkit.py add-release-workflow my_mod
+   ```
+
+   Each push to `main` (or a manual workflow run) publishes a
+   `my_mod-<version>.zip` GitHub Release with files at the archive root —
+   the shape **Import mod .zip**, **Update**, and **Versions** install.
+   Bump `manifest.json`'s `version`, or put `[release X.Y.Z]` in the
+   commit message, or pass a version on a manual run.
 
 ## The content rule
 
@@ -55,8 +73,9 @@ work, not as an official product.
   progress.
 - Treat `mod.exports` as a public API: additive changes only within a
   major.
-- Declare `conflicts` when you know two mods cannot coexist; the
-  declaring mod loses at load time, so state it in the mod that knows.
+- Declare `conflicts` (or the alias `incompatible`) when you know two
+  mods cannot coexist; the declaring mod loses at load time, so state
+  it in the mod that knows.
 
 ## Play-testing the failure paths
 

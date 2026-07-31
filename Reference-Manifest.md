@@ -17,9 +17,12 @@ first API still validates unchanged.
 | `dependencies` | array | `[]` | `"id"` or `"id@<range>"`; enforced |
 | `optional_dependencies` | array | `[]` | same syntax; ordering and `mod.find` only |
 | `conflicts` | array | `[]` | `"id"` or `"id@<range>"`; enforced |
+| `incompatible` | array | `[]` | alias for `conflicts`; merged into it at validate (same `"id"` / `"id@<range>"` syntax) |
 | `category` | string | `"OTHER"` | manager grouping |
 | `game_version` | string | none | semver range the engine must satisfy |
 | `description` | string | `""` | manager detail text |
+| `github` | string | none | `"owner/repo"` or a `github.com` URL; enables launcher auto-update and Other versions |
+| `experimental` | boolean | `false` | when true, the mod stays off until the player enables it (with a confirm dialog) |
 | `profile` | string | `"content"` | `content`, `overhaul` or `total_conversion` |
 | `affects_link` | boolean | `true` unless `profile` is `content` | whether the mod is expected to move the link fingerprint |
 | `permissions` | array | `[]` | `network`, `filesystem`, `engine_internals` |
@@ -60,10 +63,29 @@ mod: they order the load so a present target is already loaded when
 A `conflicts` entry that is co-enabled fails the *declaring* mod -- it
 asserted the incompatibility, so the outcome does not depend on priority.
 Two mods naming each other both fail, and the manager offers to switch one
-off.
+off. `incompatible` is the same list under a friendlier name: both arrays
+are merged (first-wins on duplicate entries) before conflict checks run.
 
 A dependency cycle fails exactly the mods in the cycle. Mods beside it load
 normally.
+
+## GitHub and experimental
+
+`github` is optional. When set, the launcher MODS panel can check that
+repo's GitHub Releases for installable `.zip` assets: **Update** installs a
+newer release, **Versions** lets the player pick any published release
+(including older ones) to roll forward or back. Accepts `owner/repo` or a
+`https://github.com/owner/repo` URL; the loader normalizes both to
+`owner/repo`. A malformed value fails validation. Absent or empty means no
+auto-update UI for that mod.
+
+`experimental` defaults to false. When true:
+
+- a missing `options.mods[id]` entry means **disabled** (normal mods
+  default to enabled)
+- enabling in the launcher or in-game manager asks for confirmation
+  ("this mod is marked experimental")
+- the MODS panel badges the row `EXPERIMENTAL`
 
 ## Permissions
 
