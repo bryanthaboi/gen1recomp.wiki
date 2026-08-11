@@ -11,6 +11,17 @@ A wrapper's contract: call `next(...)` at most once, return the same shape
 the vanilla function returns. `next()` with no arguments forwards the
 current arguments unchanged.
 
+**Every hook on this page fires on Gold as well as on Red, Blue and Yellow.**
+Of the 54 hook names the engine raises, 43 have an explicit Gen 2 call site
+beside the Gen 1 one, 6 more are raised from code both generations share
+(`music.select`, `music.volume`, `pokemon.icon`, `screen.render_visible`,
+`zoom.range`, `link.fingerprint`), and 5 are Gold-only because the mechanic
+is. See [Gen 2 (Gold) hooks](#gen-2-gold-hooks) at the foot of this page for
+those five and for the handful of payloads that gain a key on Gold. A mod that
+subscribes to a hook needs no generation branch and no `engine_internals`
+permission; see [Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2)
+for the parts of the engine where that stops being true.
+
 ## Battle
 
 | Hook | Wrapper receives (after `next`) | Returns | Call site |
@@ -302,3 +313,65 @@ end)
 Worked example: `mods/examples/example_silly_oak`. To replace the whole
 speech instead, point `field.boot.screens.newGame` at your own screen
 ([Tutorial 12](Tutorial-12-Mini-Total-Conversion)).
+
+## Gen 2 (Gold) hooks
+
+Five hooks exist only on Gold, because the mechanic behind each one does. They
+are ordinary hooks: same `mod.hooks:wrap` call, same `next` contract. A wrapper
+registered on a Red boot simply never fires.
+
+| Hook | Wrapper receives (after `next`) | Returns | Call site |
+|---|---|---|---|
+| `shiny.roll` | `ctx = { dvs, species, def, level }` | `true` when the mon is shiny | `src/battle/gen2/Mon.lua` |
+| `gender.roll` | `ctx = { def, dvs, ratio, species, level }` | `"male"` / `"female"` / `"genderless"` | `src/battle/gen2/Mon.lua` |
+| `held_item.trigger` | `ctx = { battle, mon, item, def, effect, parameter, trigger }` | `effect, parameter` | `src/battle/gen2/Battle.lua` |
+| `breeding.compatibility` | `ctx = { data, mon1, mon2, dayCare }` | `0`-`255` compatibility | `src/core/gen2/Breeding.lua` |
+| `phone.contact_list` | `save, list` | the contact list | `src/core/gen2/Phone.lua` |
+
+Each one is clamped after the wrapper returns, so a wrapper cannot put the game
+into a state the cart could not reach:
+
+- `shiny.roll` is coerced to a boolean, and `gender.roll` falls back to the
+  vanilla roll if the wrapper returns anything that is not one of the three
+  genders.
+- `held_item.trigger` must return a string effect or the item does nothing;
+  `parameter` falls back to the vanilla value when it is not a number.
+- `breeding.compatibility` is floored and clamped to `0`-`255`.
+- `phone.contact_list` must return a table of exactly `Phone.CONTACT_LIST_SIZE`
+  entries, and every slot is checked against the known contacts, or the vanilla
+  list is used instead.
+
+`trigger` on `held_item.trigger` names the moment the item is being consulted
+(`"check"` is the default). `dayCare` on `breeding.compatibility` is true when
+the question comes from the Day-Care pair rather than a speculative check.
+
+### Payload differences on Gold
+
+Four shared hooks carry an extra key on Gold. In each case the Gen 1 keys are
+unchanged and the Gold key is *added* beside them, so a wrapper written for Gen
+1 keeps working and a Gold-only refinement is a field test rather than a second
+subscription.
+
+| Hook | What Gold adds |
+|---|---|
+| `encounter.species` | `ctx.daytime`, `ctx.environment`, `ctx.kind` (`"wild"` / `"contest"` / `"script"` / `"sweet_scent"`), `ctx.tables`, `ctx.data` |
+| `pokemon.sprite` | `ctx.letter` (Unown) and `ctx.shiny` |
+| `battle.low_health_alarm` | `ctx.data`, because Gold's battle screen has no `.data` field |
+| `evolution.check` | `data` in argument 1 where Gen 1 passes `game`; arguments 2-4 (`mon`, `row`, `trigger`) are unchanged |
+
+`battle.low_health_alarm` is the one worth care: a Gen 1 wrapper that reached
+through `ctx.battle.data` instead of calling `next` gets nil on Gold. Call
+`next` and read `ctx.data`.
+
+### Hooks whose Gold screen is a different screen
+
+Three `ui.*` hooks keep their name across both generations but are raised over
+a different menu, because the menu itself differs:
+
+- `ui.pc.items` is the WHICH-PC list on Gen 1 and Bill's PC's own rows on Gold.
+- `ui.start_menu.items` and `ui.options.rows` are raised over Gold's own
+  `src/ui/gen2/StartMenu.lua` and `OptionsMenu.lua`, whose row sets are not the
+  Gen 1 ones. Add rows by value rather than by index.
+- The new-game speech keeps Gen 1's four `intro.oak_speech.*` names and payload
+  keys even though Gold's scene is Elm's, because it is the same moment: the
+  intro asking for the answers a save is built from.
