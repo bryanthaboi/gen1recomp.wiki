@@ -1,7 +1,7 @@
 # The modkit CLI
 
 `tools/modkit.py` is the mod-author command line: scaffold, validate,
-lint, pack, bounce, docs, set-github, add-release-workflow. Python 3; the
+lint, gen2check, pack, bounce, docs, set-github, add-release-workflow. Python 3; the
 validate path also needs `luajit` on your PATH (override with
 `MODKIT_LUAJIT`).
 

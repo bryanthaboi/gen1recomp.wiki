@@ -44,6 +44,7 @@
 
 - [Art Pipeline](Guide-Art-Pipeline)
 - [Audio Authoring](Guide-Audio-Authoring)
+- [Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2)
 - [Translations](Guide-Translations)
 - [Total Conversions](Guide-Total-Conversions)
 - [Link Compatibility](Guide-Link-Compatibility)
