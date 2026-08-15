@@ -51,6 +51,7 @@ thing. Each recipe links the concept page that explains its mechanism.
 | R40 | Running shoes | `movement.speed` | [World and Scripting](Cookbook-World-And-Scripting) |
 | R41 | Day / night palette | `world.tod` + `map.palette` | [World and Scripting](Cookbook-World-And-Scripting) |
 | R42 | Slower / faster warp fades | `transitions:patch("warp_fade")` | [World and Scripting](Cookbook-World-And-Scripting) |
+| R51 | Make an ordinary NPC battleable | `trainers:register` + `maps`/`map_scripts` | [World and Scripting](Cookbook-World-And-Scripting) |
 | R43 | CD-quality map soundtrack | `music:override({file=})` | [Audio](Cookbook-Audio) |
 | R44 | Distance / indoor music volume | `music.volume` | [Audio](Cookbook-Audio) |
 | R45 | Bag wrap / page-jump / hold-scroll | `ui.list_menu` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |

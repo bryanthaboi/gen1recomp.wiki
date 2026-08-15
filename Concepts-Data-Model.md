@@ -180,3 +180,82 @@ mod.content.text_pointers:patch("PalletTown", {
 
 Entry fields: `text`, `label`, `asm`, `mart` (a list of item ids — how
 shop stock is data), `nurse`, `pc`, `cableClub`.
+
+## Map objects and object ids
+
+A map's `objects` list is data like every other record — the shape the
+importer emits, and the shape a [`maps`](Reference-Registries#maps) patch
+appends to. One field carries the identity, `index`:
+
+<!-- snippet: illustrative -->
+```lua
+{ index = 1, x = 5, y = 2, sprite = "SPRITE_AGATHA", movement = "STAY",
+  range = "DOWN", text = "TEXT_AGATHASROOM_AGATHA",
+  trainerClass = "OPP_AGATHA", trainerParty = 1 }
+```
+
+The engine composes `"<mapId>_obj_<index>"` from the map id and that
+index, and everything that has to name one object uses that string:
+
+- `npc.id` on the live instance (`src/world/NPC.lua`; Gold builds the
+  same string in `src/world/gen2/Npc.lua`).
+- the key of the NPC instance pool, which is what lets one instance be a
+  neighbor-map ghost and then the real NPC once that map is entered
+  (`src/world/OverworldController.lua`).
+- the save key for the per-object state the vanilla game keeps:
+  `save.defeatedTrainers[npc.id]` and `save.itemsTaken[npc.id]`.
+
+That third use is why the id is stable across sessions and not merely
+unique within one run: a trainer that un-beat itself on reload would be a
+save bug. Treat `mapId .. "_obj_" .. index` as a contract. There is no
+separate uid field because this *is* the uid — a mod that has `mapId` and
+`objDef.index` can build it, and every surface below hands it over
+already built.
+
+### Reading it from a mod
+
+| Surface | Where the id is |
+|---|---|
+| [`mod.world:npc(mapId, indexOrName)`](Reference-Mod-Object#world-facade) | `handle.id`; the lookup also accepts the id itself |
+| [`world.npc_spawned`](Reference-Events#world) | `ev.npcId` |
+| [`world.interacted`](Reference-Events#world) | `ev.target.id`, when `ev.kind == "npc"` |
+| [`world.trainer_engaged`](Reference-Events#world) | `ev.npc.id` |
+| [`world.boulder_moved`](Reference-Events#world) | `ev.npcId` |
+| [`trainer.before_battle`](Reference-Hooks#battle) | `context.npcId` |
+
+Per-object state of your own belongs under that key in `mod.save`, which
+is your namespace alone, rather than in the shared flag namespace
+([Save Model](Concepts-Save-Model)):
+
+<!-- snippet: run -->
+```lua
+mod.events:on("world.interacted", function(ev)
+  if ev.kind ~= "npc" then return end
+  local seen = mod.save:get("talkedTo", {})
+  seen[ev.target.id] = (seen[ev.target.id] or 0) + 1
+  mod.save:set("talkedTo", seen)
+end)
+```
+
+### Three rules
+
+- **Never reuse a vanilla `index`.** The id is a save key, so an object
+  that borrows a vanilla index inherits that object's defeated-trainer or
+  item-taken state. Append with a high unused index
+  ([Tutorial 06](Tutorial-06-NPC-And-Dialogue)), and if your mod expects
+  company, claim a range rather than the next free number.
+- **A runtime object gets an id, not a stable one.**
+  `mod.world:spawnNpc` assigns `max(index) + 1` at spawn time
+  (`OverworldState:addRuntimeObject`), so the id depends on what else has
+  spawned, and runtime objects are never serialized. Fine as a handle for
+  the rest of the session; never as a save key. Anything that must
+  survive a save belongs in map data.
+- **Gen 2 scripts address objects by `index + 1`.** Gold keeps the same
+  `<mapId>_obj_<index>` id on the NPC, but its script VM numbers objects
+  the way the cart does — object 0 is the player — so an extracted
+  object's `objectId` is `def.index + 1`
+  (`src/world/gen2/WorldAPI.lua`). The id string is the cross-generation
+  name; `objectId` is a Gen 2 script argument. Gold's
+  `mod.world:npc` also looks up by `def.index` or `def.name` only, not by
+  the id string, and its handle carries `objectId` instead of `id`
+  ([Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2)).

@@ -51,7 +51,10 @@ local hard = mod.options:get("hard_mode")
   (`{ mod, key, value }`), so a mod can react without polling.
 
 Use `mod.save` for quest and feature state instead of global flags —
-flags are a shared namespace, `modData` is yours alone.
+flags are a shared namespace, `modData` is yours alone. Per-object state
+goes under the object id `"<mapId>_obj_<index>"`, the same key the engine
+uses for `save.defeatedTrainers` and `save.itemsTaken`
+([Map objects and object ids](Concepts-Data-Model#map-objects-and-object-ids)).
 
 ## Migrations
 

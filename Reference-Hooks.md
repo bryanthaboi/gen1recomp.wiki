@@ -11,16 +11,18 @@ A wrapper's contract: call `next(...)` at most once, return the same shape
 the vanilla function returns. `next()` with no arguments forwards the
 current arguments unchanged.
 
-**Every hook on this page fires on Gold as well as on Red, Blue and Yellow.**
-Of the 54 hook names the engine raises, 43 have an explicit Gen 2 call site
+**Every hook on this page fires on Gold as well as on Red, Blue and Yellow,
+with one exception: `trainer.before_battle` is Gen 1 only.**
+Of the hook names on this page, 43 have an explicit Gen 2 call site
 beside the Gen 1 one, 6 more are raised from code both generations share
 (`music.select`, `music.volume`, `pokemon.icon`, `screen.render_visible`,
-`zoom.range`, `link.fingerprint`), and 5 are Gold-only because the mechanic
-is. See [Gen 2 (Gold) hooks](#gen-2-gold-hooks) at the foot of this page for
-those five and for the handful of payloads that gain a key on Gold. A mod that
-subscribes to a hook needs no generation branch and no `engine_internals`
-permission; see [Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2)
-for the parts of the engine where that stops being true.
+`zoom.range`, `link.fingerprint`), 5 are Gold-only because the mechanic
+is, and one is Gen 1 only. See [Gen 2 (Gold) hooks](#gen-2-gold-hooks) at
+the foot of this page for those, and for the handful of payloads that gain
+a key on Gold. A mod that subscribes to a hook needs no generation branch
+and no `engine_internals` permission; see
+[Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2) for the
+parts of the engine where that stops being true.
 
 ## Battle
 
@@ -34,6 +36,7 @@ for the parts of the engine where that stops being true.
 | `battle.run` | `ctx = { battle, pSpd, eSpd, attempts, rng }` | `true` on escape | `src/battle/BattleState.lua` (`runRoll`) |
 | `catch.rate` | `ball, mon, def, opts = { rng, rateOverride, battle }` | `caught, shakes` | `src/battle/BattleState.lua` (`catchAttempt`) |
 | `trainer.party` | `trainerClass, partyIndex, party` | the party list (`{ { species, level }, ... }`) | `src/battle/BattleState.lua` (trainer battle setup) |
+| `trainer.before_battle` | `game, context = { trainerClass, partyIndex, mapId, npcId }, continue` | `true` to claim the engagement; anything else starts it now | `src/world/OverworldController.lua` (`prepareTrainerBattle`) — Gen 1 only |
 | `exp.gain` | `ctx = { defeatedDef, level, isTrainer, participants, traded, mon }` | the exp number | `src/battle/Experience.lua` |
 | `pokemon.sprite` | `path, ctx = { species, side = "front"\|"back", kind, mon?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (battle + menus) |
 | `pokemon.icon` | `path, ctx = { species, mon, name?, data, kind = "icon" }` | party-icon image path | `src/pokemon/Sprites.lua` / `PartyMenu` |
@@ -104,6 +107,46 @@ mod.hooks:wrap("battle.damage", function(next, ctx)
   return dmg, info
 end)
 ```
+
+### Deferring a trainer battle
+
+`trainer.before_battle` is the gate every overworld trainer engagement
+passes through — the sight-line walk-up and an A press on a trainer both
+reach it (`OverworldState.prepareTrainerBattle`,
+`src/world/OverworldController.lua`). It is the one hook on this page
+whose wrapper is handed a continuation instead of a value:
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("trainer.before_battle", function(next, game, context, continue)
+  -- context = { trainerClass, partyIndex, mapId, npcId }, data only
+  if context.trainerClass ~= "OPP_YOUNGSTER" then return next() end
+  continue({ playerPartyIndices = { 1 } })   -- ace-only duel
+  return true
+end)
+```
+
+Return `true` and the engagement is yours: the engine builds no battle
+and waits for `continue`. Return anything else — or just call `next` —
+and the battle starts immediately, exactly as vanilla. `continue` is
+one-shot: the first call wins and returns `true`, every later call
+returns `false`, so one engagement can never open two battles.
+`continue({ cancel = true })` calls the encounter off instead; on the
+sight-line route the engine remembers that refusal against `npcId` and
+the player's cell, so the trainer does not re-engage on the tile the
+player is standing on.
+
+`options` is the table `BattleState.newTrainer` receives. The one key it
+reads today is `playerPartyIndices`: an ordered, dense, duplicate-free
+list of `save.party` indices that scopes the fight to part of the party
+(`src/battle/BattleState.lua`). A malformed scope is logged and ignored,
+and the full party fights.
+
+`context` is data only — ids and indices, no live objects — and `npcId`
+is the stable object id
+([Map objects and object ids](Concepts-Data-Model#map-objects-and-object-ids)),
+so it is also the key to hang per-NPC state off. The hook is cold on a
+no-mod boot: with nothing wrapped, the engine skips the path entirely.
 
 ## Progression and encounters
 
@@ -362,6 +405,20 @@ subscription.
 `battle.low_health_alarm` is the one worth care: a Gen 1 wrapper that reached
 through `ctx.battle.data` instead of calling `next` gets nil on Gold. Call
 `next` and read `ctx.data`.
+
+### The one Gen 1 only hook
+
+`trainer.before_battle` is raised from `OverworldState.prepareTrainerBattle`
+(`src/world/OverworldController.lua`), which is the Gen 1 overworld's own
+trainer path. Gold engages a trainer through its script VM instead
+(`World:startTrainerScript` into `World:startScriptedBattle`,
+`src/world/gen2/World.lua`), so a wrapper registered on a Gold boot never
+fires and nothing there can be deferred or cancelled. The seam that does
+fire on both is the [`world.trainer_engaged`](Reference-Events#world)
+event, notification rather than control: Gen 1's three payload keys are
+unchanged on Gold, which adds `trainerEvent` (the beaten-flag the trainer
+struct carries) and `sight` (distance and direction when the eyesight
+test engaged).
 
 ### Hooks whose Gold screen is a different screen
 

@@ -86,6 +86,18 @@ may rewrite `species`, `level`, and `nickname` before the mon is built.
 | `world.tod_changed` | `{ tod, previous, mapId }` | `src/world/OverworldController.lua` (`timeOfDay` — when `world.tod` returns a new period) |
 | `flag.changed` | `{ name, value }` | `src/script/Flags.lua` (set and clear) |
 
+`npcId` on `world.npc_spawned` and `world.boulder_moved`, `ev.npc.id` on
+`world.trainer_engaged`, and `ev.target.id` on a `world.interacted` whose
+`kind` is `"npc"` are all the same thing: the object id
+`"<mapId>_obj_<index>"` the save keys defeated trainers and taken items
+by. For a mapped object it is stable across sessions, so it is the key to
+hang per-NPC mod state off; a runtime spawn (`runtime = true` on
+`world.npc_spawned`) gets an id allocated at spawn time and is never
+serialized. See
+[Map objects and object ids](Concepts-Data-Model#map-objects-and-object-ids).
+On Gold, `world.trainer_engaged` keeps those three keys and adds
+`trainerEvent` and `sight` (`src/world/gen2/World.lua`).
+
 ## Scripts and screens
 
 | Event | Payload | Emit site |

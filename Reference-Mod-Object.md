@@ -98,9 +98,9 @@ game. Implementation: `src/world/WorldAPI.lua`.
 | `mod.world:toggleObject` | `(mapId, objName, visible)` | persisted; emits `world.object_toggled` |
 | `mod.world:setFlag` / `getFlag` | `(name, value)` / `(name) -> bool` | the shared story-flag namespace |
 | `mod.world:replaceBlock` | `(bx, by, block)` | current map, block grid |
-| `mod.world:spawnNpc` | `(mapId, objDef) -> npc` | runtime NPC, same shape as `maps[].objects`; not serialized — respawn on `map.entered` |
-| `mod.world:removeNpc` | `(npcId)` | |
-| `mod.world:npc` | `(mapId, indexOrName) -> handle` | `handle:scriptMove(dir, tiles, onDone)`, `marchInPlace`, `face` |
+| `mod.world:spawnNpc` | `(mapId, objDef) -> npcId` | runtime NPC, same shape as `maps[].objects`; returns the object id, allocated at spawn time; not serialized — respawn on `map.entered` |
+| `mod.world:removeNpc` | `(npcId)` | the id `spawnNpc` returned; refuses a mapped object and another mod's |
+| `mod.world:npc` | `(mapId, indexOrName) -> handle` | active map only; accepts `def.index`, `def.name` or the object id. `handle.id` is the [object id](Concepts-Data-Model#map-objects-and-object-ids); `handle:scriptMove(dir, tiles, onDone)`, `marchInPlace`, `face`, `position` |
 | `mod.world:queueScript` | `(rows, extra)` | run command rows through the script queue |
 | `mod.world:invalidateMap` | `(mapId)` | drop the built map so edits show |
 

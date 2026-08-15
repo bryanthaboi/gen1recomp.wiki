@@ -66,7 +66,10 @@ end)
 Checkpoint: the NPC appears and wanders on every visit. Runtime objects
 are not serialized — re-spawn on `map.entered`. For a permanent NPC,
 patch the map record's `objects` with `__append` instead
-([Tutorial 06](Tutorial-06-NPC-And-Dialogue)).
+([Tutorial 06](Tutorial-06-NPC-And-Dialogue)). `spawnNpc` returns the
+object id it allocated, which is good for the rest of the session and
+never as a save key
+([Map objects and object ids](Concepts-Data-Model#map-objects-and-object-ids)).
 
 ## R24 — Add an onStep trigger
 
@@ -164,3 +167,80 @@ mod.content.transitions:patch("warp_fade", { frames = 30 })  -- slower
 
 Checkpoint: door warps linger longer. Battle wipe styles use the same
 registry via `transition.style`.
+
+## R51 — Make an ordinary NPC battleable
+
+A new object that *is* a trainer takes the vanilla path — two data
+records, no hooks:
+
+<!-- snippet: run -->
+```lua
+mod.content.trainers:register("OPP_MOD_FISHER", {
+  id = "OPP_MOD_FISHER", name = "FISHER", baseMoney = 30,
+  parties = { { { species = "MAGIKARP", level = 10 } } },
+})
+mod.content.maps:patch("ROUTE_1", {
+  objects = { __append = {
+    { index = 96, x = 5, y = 20, sprite = "SPRITE_FISHER",
+      movement = "STAY", range = "DOWN", text = "TEXT_ROUTE1_YOUNGSTER1",
+      trainerClass = "OPP_MOD_FISHER", trainerParty = 1 },
+  } },
+})
+```
+
+Checkpoint: talking to the object opens a trainer battle, and winning
+writes `save.defeatedTrainers["ROUTE_1_obj_96"]` — the
+[object id](Concepts-Data-Model#map-objects-and-object-ids), which is
+also the key your own per-NPC state belongs under. Adding
+`pic = mod.assets:path("art/fisher.png")` to the trainer record gives
+that one NPC its own battle art (`BattleState.trainerPicPath`); one
+trainer record per NPC is what unique art costs.
+
+Two things the data route does not get. Sight-line engagement reads a
+range out of the extracted trainer headers, keyed by map label and object
+index (`Data:trainerHeader`), and no registry writes those — so a mod
+trainer has range 0 and fights when talked to, never on sight. The
+challenge and after-battle lines come from the same headers, so the
+challenge falls back to the object's own `text` and a beaten mod trainer
+just repeats its ordinary line.
+
+Making a *vanilla* NPC battleable is the other route. A map's `objects`
+is a replace-wholesale list, so no patch edits one entry in place — drive
+the fight from that NPC's talk script instead, which composes with other
+mods and is already per-NPC, because vanilla TEXT constants are:
+
+<!-- snippet: run -->
+```lua
+mod.commands:register("mod_check_beaten", function(ctx)
+  local beaten = mod.save:get("beaten", {})
+  ctx.lastCheck = ctx.npc ~= nil and beaten[ctx.npc.id] == true
+end)
+mod.commands:register("mod_mark_beaten", function(ctx)
+  local beaten = mod.save:get("beaten", {})
+  beaten[ctx.npc.id] = true
+  mod.save:set("beaten", beaten)
+end)
+mod.content.map_scripts:register("ROUTE_1", {
+  talk = {
+    TEXT_ROUTE1_YOUNGSTER2 = {
+      { "mod_check_beaten" },
+      { "jump_if_true", "done" },
+      { "face_player" },
+      { "start_battle", "trainer", "OPP_MOD_FISHER", 1 },
+      { "check_battle_result", "win" },
+      { "jump_if_false", "end" },
+      { "mod_mark_beaten" },
+      { "label", "done" },
+      { "show_text", "TEXT_ROUTE1_YOUNGSTER2" },
+    },
+  },
+})
+```
+
+Checkpoint: Route 1's second youngster fights once, then goes back to
+their vanilla line. `ctx.npc` is the object the player talked to
+(`OverworldState:showMapText` passes it into the runner), so one handler
+shared by many NPCs still keys state per NPC. The two routes do not
+stack: a talk script wins over every other branch in
+`OverworldState:talkTo`, including the trainer branch, and an object
+carrying one is skipped by `checkTrainerSight`. Pick one per object.

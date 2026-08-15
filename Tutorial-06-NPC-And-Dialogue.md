@@ -100,6 +100,8 @@ script is untouched. Disable the mod: Pallet Town is vanilla.
   end-of-script target.)
 - **Reusing a vanilla object `index`.** Saves key defeated/taken state by
   `<mapId>_obj_<index>`; a collision inherits some other object's state.
+  That string is the object's identity everywhere, not just in the save:
+  [Map objects and object ids](Concepts-Data-Model#map-objects-and-object-ids).
 - **Expecting talk entries to chain.** Per TEXT constant, the
   highest-precedence contribution *wins* (priority, then load order) —
   talk entries merge per key, they do not run one after another. The
