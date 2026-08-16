@@ -63,6 +63,8 @@ The no-ROM-content distribution gate:
 | MK302 | byte-identical or perceptually near-duplicate assets vs the player's cache |
 | MK303 | ROM images and ROM-hack patch formats (`.gb`, `.gbc`, `.ips`, `.bps`) |
 | MK304 | raw chip-audio banks (ROM-derived) |
+| MK305 | bulk dumps of an imported data table (register individual records instead; warns when no imported dataset exists to diff against) |
+| MK307 | anything under `baseroms/`: user-supplied import files are installation state, never distributed ([Publishing](Guide-Publishing)) |
 
 ## pack
 

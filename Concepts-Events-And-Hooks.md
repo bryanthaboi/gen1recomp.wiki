@@ -67,6 +67,11 @@ end, priority)
   has side effects — so a failure never re-walks the chain.
 - `wrap` returns an unsubscribe function.
 
+One hook hands its wrapper a continuation instead of expecting a value
+back: `trainer.before_battle` receives a one-shot `continue` so a mod can
+defer a trainer engagement across its own UI. Its contract lives on the
+[hook reference](Reference-Hooks#deferring-a-trainer-battle).
+
 ## Choosing between them
 
 Prefer data over code, and the mildest mechanism that works:

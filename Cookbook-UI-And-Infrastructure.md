@@ -189,3 +189,32 @@ end)
 Checkpoint: menus / battles show your border in the letterbox; survey
 zoom (`worldActive`) skips it so the world fill is undisturbed. For
 post-process approaches see `render_pipelines`.
+
+## R54 - React to real-world steps
+
+On iOS and Android the engine counts the player's real steps natively.
+Declare the `steps` permission in `manifest.json` (the player sees it in
+the mod manager), then probe, sync and poll:
+
+<!-- snippet: run -->
+```lua
+mod.events:on("game.ready", function(ev)
+  if mod.steps:available() then
+    mod.steps:sync()  -- async; the OS consent sheet appears on first use
+  end
+end)
+
+mod.events:on("map.entered", function()
+  local walk = mod.steps:poll()   -- { steps, from, to } or nil
+  if walk then
+    local total = mod.save:get("walked", 0) + walk.steps
+    mod.save:set("walked", total)
+    mod.log:info("%d real steps banked", total)
+  end
+end)
+```
+
+Checkpoint: on desktop `available()` is `false` and the mod stays
+dormant; on a phone, walking between polls delivers `{ steps, from, to }`
+once, to every permissioned mod, never twice. Without the permission,
+`sync` and `poll` raise an error naming it (`src/mods/Steps.lua`).

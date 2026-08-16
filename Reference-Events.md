@@ -31,9 +31,17 @@ object: read `ev.game`. Content registries are frozen by the time
 | `save.writing` | `{ save, meta }` | `src/core/Game.lua` (before the file write) |
 | `save.loading` | `{ raw }` | `src/core/Game.lua` (parsed, before migrations/validation) |
 | `save.loaded` | `{ save, meta, modsDiff }` | `src/core/Game.lua` (after validation) |
+| `checkpoint.restored` | `{ game, kind }` | `src/core/Checkpoint.lua` (`kind`: `"overworld"` or `"battle"`) |
 
 `modsDiff` is `{ added, removed, changed }` between the save's recorded
 mod set and the active one ([Save Model](Concepts-Save-Model)).
+
+`checkpoint.restored` fires only after a `mod.checkpoints:restore` /
+`resume` has reconstructed the runtime and verified it by recapture, not
+on validation failure, failed reconstruction, or a successful rollback.
+It is the moment for a mod to re-read its own rewound state and rebuild
+caches; the payload carries no checkpoint data and no other mod's private
+state.
 
 ## Battle
 
@@ -140,6 +148,42 @@ land in `save.modData[<id>]` once the slot is adopted
 | `link.ended` | `{ reason }` | `src/link/LinkState.lua` |
 | `link.desync` | `{ turn, component, localHash, remoteHash }` | `src/link/LinkBattle.lua` |
 | `trade.completed` | `{ sent, received, evolveTo }` | `src/link/Protocol.lua` |
+| `discord.join_requested` | `{ code, kind }` | `src/core/DiscordPresence.lua` (a Discord Ask-to-Join was accepted) |
+
+## Gen 2 (Gold) events
+
+These fire only on Gold, because the mechanic behind each one does. They
+are ordinary events: same `mod.events:on`, same isolation rules; a
+listener registered on a Red boot simply never fires.
+
+The boot intro emits one event per screen as it advances:
+
+| Event | Payload | Emit site |
+|---|---|---|
+| `intro.boot.copyright` | `{ screen, game }` | `src/ui/gen2/CopyrightSplash.lua` |
+| `intro.boot.gamefreak` | `{ screen, game }` | `src/ui/gen2/GameFreakPresents.lua` |
+| `intro.boot.movie` | `{ screen, game }` | `src/ui/gen2/GoldSilverIntro.lua` |
+| `intro.boot.movie_ended` | `{ screen, game, skipped, frames }` | `src/ui/gen2/GoldSilverIntro.lua` |
+| `intro.boot.title` | `{ screen, game }` | `src/ui/gen2/TitleState.lua` |
+
+Gold's own systems:
+
+| Event | Payload | Emit site |
+|---|---|---|
+| `clock.day_changed` | `{ day, previous, reason }` | `src/core/gen2/Clock.lua` |
+| `happiness.changed` | `{ mon, event, reason, delta, from, to }` | `src/core/gen2/Happiness.lua` |
+| `pokerus.infected` | `{ party, slot, mon, strain, days, source }` | `src/core/gen2/Pokerus.lua` |
+| `breeding.egg_created` | `{ egg, mother, father, compatibility, stepsToEgg }` | `src/core/gen2/Breeding.lua` |
+| `egg.hatched` | `{ mon, egg, slot, species, nickname }` | `src/core/gen2/Breeding.lua` |
+| `apricorn.converted` | `{ apricorn, ball, event }` | `src/core/gen2/Apricorns.lua` (Kurt finishes a ball) |
+| `roamer.moved` | `{ index, slot, species, from, to, reason }` | `src/core/gen2/Roamers.lua` |
+| `roamer.encountered` | `{ index, slot, species, level, mapId }` | `src/core/gen2/Roamers.lua` |
+| `bug_contest.scored` | `{ mon, score, place, results }` | `src/core/gen2/BugContest.lua` |
+| `unown.unlocked` | `{ letter, name, word, count }` | `src/core/gen2/Unown.lua` |
+| `mail.written` | `{ entry, slot, mon, message, author, source }` | `src/core/gen2/Mail.lua` |
+| `mail.read` | `{ entry, message, author, top, bottom }` | `src/core/gen2/Mail.lua` |
+| `phone.call_received` | `{ call, contact, name, className, special, scriptKey }` | `src/core/gen2/PhoneRing.lua` |
+| `radio.channel` | `{ station, channel, name, source }` | `src/ui/gen2/MapRadio.lua` |
 
 ## Mod-emitted events
 

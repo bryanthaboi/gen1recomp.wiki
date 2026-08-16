@@ -11,16 +11,20 @@ A wrapper's contract: call `next(...)` at most once, return the same shape
 the vanilla function returns. `next()` with no arguments forwards the
 current arguments unchanged.
 
-**Every hook on this page fires on Gold as well as on Red, Blue and Yellow,
-with one exception: `trainer.before_battle` is Gen 1 only.**
-Of the hook names on this page, 43 have an explicit Gen 2 call site
-beside the Gen 1 one, 6 more are raised from code both generations share
-(`music.select`, `music.volume`, `pokemon.icon`, `screen.render_visible`,
-`zoom.range`, `link.fingerprint`), 5 are Gold-only because the mechanic
-is, and one is Gen 1 only. See [Gen 2 (Gold) hooks](#gen-2-gold-hooks) at
-the foot of this page for those, and for the handful of payloads that gain
-a key on Gold. A mod that subscribes to a hook needs no generation branch
-and no `engine_internals` permission; see
+**Almost every hook on this page fires on Gold as well as on Red, Blue and
+Yellow.** The exceptions are called out where they appear:
+`trainer.before_battle`, `battle.menu_auxiliary`,
+`battle.caught_marker_visible`, `battle.move_grid_navigation` and
+`ui.party.grid_navigation` currently have Gen 1 call sites only. Most of
+the rest have an explicit Gen 2 call site beside the Gen 1 one; the
+remainder are raised from code both generations share (`music.select`,
+`music.volume`, `pokemon.icon`, `screen.render_visible`, `zoom.range`,
+`link.fingerprint`, the `core.*`, `input.*` and `render.*` hooks), and 5
+are Gold-only because the mechanic is. See
+[Gen 2 (Gold) hooks](#gen-2-gold-hooks) at the foot of this page for
+those, and for the handful of payloads that gain a key on Gold. A mod that
+subscribes to a hook needs no generation branch and no `engine_internals`
+permission; see
 [Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2) for the
 parts of the engine where that stops being true.
 
@@ -38,6 +42,14 @@ parts of the engine where that stops being true.
 | `trainer.party` | `trainerClass, partyIndex, party` | the party list (`{ { species, level }, ... }`) | `src/battle/BattleState.lua` (trainer battle setup) |
 | `trainer.before_battle` | `game, context = { trainerClass, partyIndex, mapId, npcId }, continue` | `true` to claim the engagement; anything else starts it now | `src/world/OverworldController.lua` (`prepareTrainerBattle`) — Gen 1 only |
 | `exp.gain` | `ctx = { defeatedDef, level, isTrainer, participants, traded, mon }` | the exp number | `src/battle/Experience.lua` |
+| `battle.exp_award` | `ctx = { battle, participants, alive, applyShare }` | nothing: award exp via `ctx.applyShare(mon, split, announce)`; `next(ctx)` is the whole vanilla participant/EXP.ALL split | `src/battle/BattleState.lua` (`awardExp`); Gold: `src/battle/gen2/Battle.lua` |
+| `battle.catch_exp` | `ctx = { battle }` | `true` to grant exp for a successful catch (vanilla catches never do) | `src/battle/BattleState.lua` (catch path); Gold: `src/battle/gen2/Battle.lua` |
+| `battle.low_health_alarm` | `ctx = { on, battle }` | nothing: vanilla starts/stops the siren loop from `ctx.on`; wrap to reshape the toggle | `src/battle/BattleState.lua`; Gold adds `ctx.data` (`src/ui/gen2/BattleState.lua`) |
+| `battle.menu_auxiliary` | `game, context = { kind = "wild"\|"trainer" }` | `true` to consume START at a settled player-decision boundary; default `false`, START stays inert | `src/battle/BattleState.lua` (battle menu, gated by `BattleSafety.inspect`) - Gen 1 only |
+| `battle.bottom_ui_visible` | `state` | boolean, default `true`; `false` hides the battle text/menu layer. Text boxes pushed above a battle inherit a `false` result | `src/battle/BattleState.lua`; Gold: `src/ui/gen2/BattleState.lua` |
+| `battle.status_hud_visible` | `state` | boolean, default `true`; `false` hides the HP/status panels | same sites as `battle.bottom_ui_visible` |
+| `battle.caught_marker_visible` | `state` (the battle) | `true` draws a caught Ball marker beside the enemy name; asked only in wild/Safari battles when the species is already owned; default `false` | `src/battle/BattleState.lua` (`caughtMarkerVisible`) - Gen 1 only |
+| `battle.move_grid_navigation` | `state` | `true` enables left/right grid movement on the move list (already on in the wide layout); default `false` | `src/battle/BattleState.lua` (`moveGridNavigation`) - Gen 1 only |
 | `pokemon.sprite` | `path, ctx = { species, side = "front"\|"back", kind, mon?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (battle + menus) |
 | `pokemon.icon` | `path, ctx = { species, mon, name?, data, kind = "icon" }` | party-icon image path | `src/pokemon/Sprites.lua` / `PartyMenu` |
 | `player.sprite` | `path, ctx = { side = "back"\|"front", kind, demo, battle?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (`playerPath`) — battle, intro, trainer card, Hall of Fame |
@@ -156,6 +168,7 @@ no-mod boot: with nothing wrapped, the engine skips the path entirely.
 | `encounter.roll` | `encDef, ctx = { mapId, terrain, rng }` | an encounter (`{ species, level }`) or `nil` | `src/world/OverworldController.lua` (`rollEncounter`) |
 | `encounter.species` | `enc, ctx` | the (possibly rewritten) encounter | `src/world/OverworldController.lua` (after a non-nil roll, before repel filtering) |
 | `encounter.fishing` | `rod, mapId, candidates` | an encounter or `nil` | `src/world/OverworldController.lua` (`goFishing`) |
+| `fieldmove.eligibility` | `moveId, ctx = { save, data }` | the qualifying party mon, or `nil`; `next(moveId, ctx)` is the vanilla badge-gate + party-moves check, so call it first to keep vanilla answers winning | `src/world/OverworldController.lua` (`partyKnows`); Gold: `src/world/gen2/FieldMoves.lua` (`partyMoveUser`) |
 
 ## World
 
@@ -200,7 +213,26 @@ end)
 | `transition.style` | `ctx = { trainer, stronger, dungeon, game }` | a `transitions` registry id | `src/render/BattleTransition.lua` (an unknown style falls back to vanilla) |
 | `render.zones` | `game, zones` | the zones list | `src/core/Game.lua` (palette-zone pass before the blit) |
 | `render.letterbox` | `ctx = { ww, wh, pw, ph, ox, oy, vpw, vph, scale, dpiX, dpiY, worldActive }` | nothing (draw-only) | `src/render/Renderer.lua` (`endFrame` — after the letterbox clear, before the game blit) |
+| `render.hud` | `game, viewport = { width, height, gameX, gameY, gameWidth, gameHeight, scale, dpiX, dpiY }` | nothing (draw-only); window space, after the finished frame, before touch controls | `src/core/Game.lua` / `src/core/Game2.lua` |
+| `render.compose` | `renderer, ctx` | `true` without calling `next` owns the whole window; `next` runs the normal composite to decorate around | `src/render/Renderer.lua` (`endFrame`); Gold: `src/core/Game2.lua` |
+| `render.output_enabled` | (no arguments) | `true` only while output ownership is needed; default `false` | `src/render/Renderer.lua`; Gold: `src/core/Game2.lua` |
+| `render.output` | `ctx = { canvas, width, height, gameX, gameY, gameWidth, gameHeight, scale, dpiX, dpiY, generation }` | `true` takes over the window; `next(ctx)` keeps normal presentation | `src/render/Renderer.lua`; Gold: `src/core/Game2.lua` |
+| `screen.render_visible` | `state` | boolean, default `true`; `false` omits the state from drawing, opacity selection and palette-zone ownership while it keeps update and input. Pure predicate: may be asked more than once per frame | `src/core/StateStack.lua` |
 | `battle.overlay` | `battle` | nothing (draw-only) | `src/battle/BattleState.lua` (`draw` — after HUDs/flash) |
+
+`render.compose`'s `ctx` carries the finished `worldCanvas` and `uiCanvas`
+with their SGB `zones` / `worldZones`, `worldActive`, the frame metrics
+(`ww`, `wh`, `pw`, `ph`, `ox`, `oy`, `vpw`, `vph`, `scale`, `Sx`, `Sy`,
+`dpiX`, `dpiY`), `renderer:blitCanvas(...)` for a palette-correct blit of
+either canvas into an arbitrary rect, and the `secondScreen` bridge
+(`available()` / `push(imageData, w, h)` / `pollTouch()` / `setEnabled`)
+for a second physical display. `render.output_enabled` / `render.output`
+are the later seam for mods that want the engine's normal single composite
+rather than its separate layers: they run after registered present
+pipelines and before GBCFX, `render.hud` and touch controls, and
+`render.compose` takes precedence when it owns the frame. Enabling the
+seam costs a full-window canvas for that frame; with no subscriber the
+presentation path is unchanged.
 
 Example — fade town music as you approach the edge:
 
@@ -253,8 +285,11 @@ end)
 |---|---|---|---|
 | `script.command` | `ctx, name, args` | the command's jump result (`nil`, a label, `"end"`) | `src/script/ScriptRunner.lua` (every script row) |
 | `save.new_game` | `save` | the save table | `src/core/SaveData.lua` (New Game skeleton) |
+| `save.write` | `game` | `false` vetoes the progress write before world state is captured or any bytes reach disk | `src/core/Game.lua` / `src/core/Game2.lua` |
 | `ui.start_menu.items` | `game, items` | the items list | `src/ui/StartMenu.lua` |
+| `ui.title_menu.items` | `game, items` | the items list; the safe place for a tool to offer a fresh-session action before gameplay begins | `src/ui/TitleState.lua` |
 | `ui.party.submenu` | `game, items, mon, ctx = { battle, overworld }` | the items list | `src/ui/PartyMenu.lua` |
+| `ui.party.grid_navigation` | `partyMenu` | `true` enables grid movement in the battle party menu; default `false` | `src/ui/PartyMenu.lua` (`gridNavigation`) - Gen 1 only |
 | `ui.options.rows` | `game, rows` | the rows list | `src/ui/OptionsMenu.lua` |
 | `ui.pc.items` | `game, items` | the items list | `src/world/OverworldController.lua` (the PC menu) |
 | `ui.list_menu` | `opts, ctx = { game, title, kind, itemCount }` | opts table (`wrap`, `pageJump`, `keyRepeat`, `repeatDelay`, `repeatRate`) | `src/ui/ListMenu.lua` (`new` — bag uses `kind = "bag"`) |
@@ -357,6 +392,27 @@ Worked example: `mods/examples/example_silly_oak`. To replace the whole
 speech instead, point `field.boot.screens.newGame` at your own screen
 ([Tutorial 12](Tutorial-12-Mini-Total-Conversion)).
 
+## Engine, input and process lifecycle
+
+Tool and platform-bridge seams. All of them are generation-agnostic.
+
+| Hook | Wrapper receives | Returns | Call site |
+|---|---|---|---|
+| `input.step` | `game, dt` | nothing; runs immediately before queued button edges are promoted, so input added here is visible during that same fixed step. Must call `next(game, dt)` | `src/core/Game.lua` / `src/core/Game2.lua` |
+| `input.pointer` | `game, ev = { phase, source, id, x, y, dx, dy, pressure, button }` | `true` without calling `next` consumes the event | `src/core/Game.lua` / `src/core/Game2.lua` |
+| `core.logic_speed` | `game` | a `GameSpeed.LEVELS` multiplier for this frame; `next(game)` resolves the per-category GAME SPEED option. The result is clamped, and link play's 1X lock plus the `--speed` run argument stay unconditional and invisible to subscribers | `src/core/Game.lua` (`logicSpeed`, once per frame) |
+| `core.update` | `game, dt` | nothing; vanilla is `game:update(dt)`. Skip `next` to pause the simulation for a frame, and poll before/after it regardless | `src/core/PlatformHooks.lua` (from `love.update`) |
+| `core.quit_to_launcher` | (no arguments) | `next()` is the engine's own return-to-launcher decision; return `false` without calling `next` to let the process really quit | `src/core/PlatformHooks.lua` (from `love.quit`) |
+
+`input.pointer` delivers uncaptured gameplay pointer events, touches and
+real mouse alike, in LÖVE window units (the same space `render.hud`'s
+viewport uses). `phase` is `"pressed"`, `"moved"`, `"released"` or
+`"cancelled"`; `source` is `"touch"` or `"mouse"`; `id` is the LÖVE touch
+id or `"mouse"`. The on-screen touch controls keep first refusal: a
+pointer that begins on a virtual control belongs to the pad for its whole
+lifecycle and never reaches the hook. Focus or visibility loss delivers a
+`"cancelled"` for every pointer the hook saw pressed but not yet released.
+
 ## Gen 2 (Gold) hooks
 
 Five hooks exist only on Gold, because the mechanic behind each one does. They
@@ -406,7 +462,12 @@ subscription.
 through `ctx.battle.data` instead of calling `next` gets nil on Gold. Call
 `next` and read `ctx.data`.
 
-### The one Gen 1 only hook
+### Gen 1 only hooks
+
+Beside `trainer.before_battle`, four QoL seams currently have Gen 1 call
+sites only: `battle.menu_auxiliary`, `battle.caught_marker_visible`,
+`battle.move_grid_navigation` and `ui.party.grid_navigation`. A wrapper
+registered on a Gold boot simply never fires.
 
 `trainer.before_battle` is raised from `OverworldState.prepareTrainerBattle`
 (`src/world/OverworldController.lua`), which is the Gen 1 overworld's own

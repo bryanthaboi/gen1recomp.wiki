@@ -17,6 +17,14 @@ attributed warning for `api = 1`, as is an unknown `profile` or
 number lives in `src/core/Version.lua` and moves only on a breaking change
 to the mod surface.
 
+The sandbox holds to the same promise: a mod written before it landed
+keeps loading, because the globals it took away answer through compat
+stand-ins (`src/mods/LegacyCompat.lua`) that reroute into `mod.storage`
+and a private per-mod overlay. Each stand-in call logs one warning naming
+its replacement, and `loader:legacyReport(modId)` lists them with call
+counts. The stand-ins are a compatibility floor, not a second storage
+system; migrate to the [mod object](Reference-Mod-Object) surface.
+
 ## Engine version
 
 `game_version` is a semver range against the engine release, checked
@@ -24,14 +32,22 @@ before the entry chunk runs — a mod that needs a newer engine is refused
 with `needs game version <range>, engine is <version>` instead of loading
 and breaking in the middle. Leave it out if you have no reason to pin.
 
+The engine release is deliberately *not* a compatibility wall for durable
+data: a `mod.checkpoints` checkpoint records the engine that captured it
+as metadata (`identity.engineVersion`), and restore treats that as
+metadata rather than runtime state, so a checkpoint captured on an older
+release restores on a newer one (`src/core/Checkpoint.lua`).
+
 ## Other mods
 
 `dependencies`, `optional_dependencies` and `conflicts` are enforced, and
-each entry may carry a version range (`"colorlib@^1.2"`). Failure is
-per-mod: whatever cannot be satisfied is refused with a reason the manager
-shows, and everything else still loads. See the
-[manifest reference](Reference-Manifest) for resolution rules and the
-range grammar.
+each entry may carry a version range (`"colorlib@^1.2"`), a GitHub repo
+hint the launcher can download from (`"colorlib@^1.2#owner/repo"`), and,
+in the object form, a `games` list that scopes enforcement to the games
+that need it. Failure is per-mod: whatever cannot be satisfied is refused
+with a reason the manager shows, and everything else still loads. See the
+[manifest reference](Reference-Manifest#dependency-entry-formats) for
+entry formats, resolution rules and the range grammar.
 
 Reaching another mod's code goes through `mod.exports` and `mod.find`:
 

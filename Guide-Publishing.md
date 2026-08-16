@@ -12,7 +12,15 @@ can install, and the rules that bind it.
    wrong ([Link Compatibility](Guide-Link-Compatibility)). Set
    `github` to `owner/repo` if you want launcher Update / Versions.
    Mark unfinished work `experimental` so it stays off until the player
-   confirms enable ([Manifest](Reference-Manifest)).
+   confirms enable ([Manifest](Reference-Manifest)). State `games`
+   honestly (`["gen1"]`, `["gen2"]`, specific games, or `["all"]`) so
+   the launcher's per-game checkboxes and the Gold tab's mod list
+   behave. Dependencies can carry a repository hint
+   (`"dep_id@^1.0.0#owner/repo"`, or a structured object with
+   `github`), which lets the launcher offer the download when the
+   dependency is missing, and a `games` scope
+   (`{ "id": "dep_id", "games": ["gen2"] }`) so a dependency only your
+   Gold content needs never blocks a Gen 1 boot.
 2. **`README.md`** — what the mod does, how to install it, and the
    regenerate instructions for any transform-derived art.
 3. **`DIFFERENCES.md`** — what you change from vanilla, in the format of
@@ -63,6 +71,30 @@ open-source Lua and PNGs — the same posture the engine itself claims.
 
 Branding is your responsibility: name and present your mod as your own
 work, not as an official product.
+
+## User-supplied files (`required_imports`)
+
+When your mod needs source material you cannot ship (another game's
+ROM, say), declare it instead of bundling it. `required_imports` and
+`optional_imports` in the manifest each list objects with a stable
+`id`, a display `name`, a destination `file` (a filename, never a
+path), one MD5 digest or an array of accepted digests, and optionally a
+`description`, an exact `size` (or `max_size`), and a `format` (`"raw"`
+default, or `"n64"`, which accepts `.z64`/`.v64`/`.n64` byte orders and
+canonicalizes them).
+
+The launcher does the rest on every platform: the mod's row shows an
+import control, the player picks the file through the platform's native
+picker (desktop chooser, Android SAF, iOS Files, and so on), the
+launcher verifies size and digest, and the accepted bytes are copied
+into `mods/<id>/baseroms/<file>`. Your code reads them with the normal
+scoped API, `mod:read("baseroms/<file>")`; no host path is ever
+exposed. A mod with missing `required_imports` does not load until they
+are supplied; `optional_imports` never block loading.
+
+Never ship anything under `baseroms/` in your archive: it is the
+player's installation state, and `modkit lint`/`pack` refuse it
+(MK307).
 
 ## Versioning etiquette
 

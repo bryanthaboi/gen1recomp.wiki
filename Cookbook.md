@@ -58,6 +58,9 @@ thing. Each recipe links the concept page that explains its mechanism.
 | R46 | Digits on the naming screen | `ui.naming.grid` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
 | R47 | Wider survey zoom | `zoom.range` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
 | R48 | Super Game Boy border | `render.letterbox` | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
+| R52 | One-button field actions | `mod.world:availableFieldActions` | [World and Scripting](Cookbook-World-And-Scripting) |
+| R53 | Gen-2-style battle QoL toggles | `battle.caught_marker_visible` + grid navigation | [Battle and Mechanics](Cookbook-Battle-And-Mechanics) |
+| R54 | React to real-world steps | `mod.steps` (`steps` permission) | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
 
 No recipe reaches the total-conversion tier — that is a guided rung
 ([Tutorial 12](Tutorial-12-Mini-Total-Conversion)), not a copy-paste

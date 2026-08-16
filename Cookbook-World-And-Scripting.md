@@ -244,3 +244,32 @@ shared by many NPCs still keys state per NPC. The two routes do not
 stack: a talk script wins over every other branch in
 `OverworldState:talkTo`, including the trainer branch, and an object
 carrying one is skipped by `checkTrainerSight`. Pick one per object.
+
+## R52 - One-button field actions
+
+`mod.world:availableFieldActions()` lists the field items and moves that
+can start at the player's current position, already filtered by item,
+move, badge, terrain and engine state; `useFieldAction` runs one through
+the active game's own field-item path. No generation-specific bike,
+collision or fishing logic in the mod:
+
+<!-- snippet: run -->
+```lua
+mod.hooks:wrap("input.step", function(next, game, dt)
+  next(game, dt)
+  if not game.input:wasPressed("select") then return end
+  local world = mod.world
+  if not world then return end
+  local actions = world:availableFieldActions()
+  if #actions == 0 then return end
+  local ok, reason = world:useFieldAction(actions[1].id)
+  if not ok then mod.log:info("field action refused: %s", reason) end
+end)
+```
+
+Checkpoint: SELECT by water with a rod casts, SELECT on a bikeable map
+mounts (the row's `label` is `"BIKE OFF"` when riding). Fishing rows carry
+`rods`, so a picker can offer `{ rod = "SUPER_ROD" }` explicitly. The list
+is empty while the world is busy, and unknown ids should be ignored: Gold
+adds `headbutt`, `whirlpool`, `waterfall`, `sweet_scent` and
+`squirtbottle` to the shared set, and the set can grow again.

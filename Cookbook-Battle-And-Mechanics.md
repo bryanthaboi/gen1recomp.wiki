@@ -245,3 +245,30 @@ Checkpoint: start any battle — the new back pic slides in with the
 intro, stands with its feet on the text box, and clears on "Go!". The
 trainer card and Hall of Fame show the new front pic. Setting the outfit
 key mid-game changes the pic from the next battle on.
+
+## R53 - Gen-2-style battle QoL toggles
+
+Three opt-in presentation hooks default to vanilla (`false`) and turn on
+per frame when a wrapper says so:
+
+<!-- snippet: run -->
+```lua
+-- the caught Ball marker beside a wild enemy's name (asked only when
+-- the species is already owned)
+mod.hooks:wrap("battle.caught_marker_visible", function(next, state)
+  return true
+end)
+
+-- left/right grid movement on the move list and the battle party menu
+mod.hooks:wrap("battle.move_grid_navigation", function(next, state)
+  return true
+end)
+mod.hooks:wrap("ui.party.grid_navigation", function(next, menu)
+  return true
+end)
+```
+
+Checkpoint: a wild encounter with an owned species shows the Ball marker
+by the name; LEFT/RIGHT hop columns in the move list and the in-battle
+party menu. All three are Gen 1 call sites only for now
+([Reference: Hooks](Reference-Hooks#gen-1-only-hooks)).

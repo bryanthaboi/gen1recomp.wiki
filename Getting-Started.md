@@ -7,10 +7,11 @@ builds on it.
 ## Run the game first
 
 Open the packaged desktop app and, on first boot, choose your legally
-obtained Pokemon Red `.gb` file (only the canonical 1 MiB US ROM is
-accepted; the importer verifies SHA-1
-`ea9bcae617fdf159b045185467ae58b2e4a48b9a`). Import takes a few seconds and
-the game starts. From a source checkout, `love .` after setup — see
+obtained ROM. The launcher has one tab per game: Red, Blue, Yellow, and
+Gold (Beta), and each accepts only its canonical US cartridge, verified
+by SHA-1 (Red is `ea9bcae617fdf159b045185467ae58b2e4a48b9a`; the Gen 1
+carts are 1 MiB, Gold is a 2 MiB `.gbc`). Import takes a few seconds and
+the game starts. From a source checkout, `love .` after setup: see
 [Developer Setup](Guide-Developer-Setup).
 
 ## Where mods live
@@ -91,12 +92,28 @@ will not surface load errors in-game. See [Modkit CLI](Guide-Modkit).
 
 ## Enabling, disabling, and restarting
 
-Mods load enabled by default. Enablement persists in the normal
-`options.lua` beside audio and display settings — starting a new game never
-resets it. `options.mods[id] = false` means disabled; missing means
-enabled. Toggle in-game from the mod manager (Options menu), or edit the
-file. Content changes take effect on the next launch: content registries
-freeze after the boot merge ([Lifecycle](Concepts-Lifecycle)).
+Mods load enabled by default, and enablement is answered per game: the
+launcher's MODS panel draws a checkbox for Red, Blue, Yellow, and Gold
+on every row, so a Gen 1 balance patch can stay off in Gold without
+uninstalling it. Answers persist in the normal `options.lua` beside
+audio and display settings (`options.modsByVersion[game][id] = false`
+means disabled; missing means enabled), and starting a new game never
+resets them. Toggle from the launcher, from the in-game mod manager
+(Options menu), or edit the file. Content changes take effect on the
+next launch: content registries freeze after the boot merge
+([Lifecycle](Concepts-Lifecycle)).
+
+The MODS panel is also where mods are installed and managed: **Import
+mod .zip** (or drag-drop an archive onto the window) validates the
+manifest, installs, and then flags any missing or disabled dependency,
+offering its download when the manifest names the dependency's GitHub
+repository. A "Show for" filter scopes the list to one game, and
+profiles let you save the current enablement set under a name and
+switch between sets (saved in `options.modProfiles`). A mod whose
+manifest declares required user-supplied files
+([Publishing](Guide-Publishing)) shows an import control on its row and
+stays unloaded until every required file has been supplied and
+verified.
 
 While developing, run with `POKEPORT_DEV=1`: F5 hot-reloads mod content
 without restarting, and the loader warns when a mod requires private engine

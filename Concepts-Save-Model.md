@@ -105,4 +105,41 @@ silently dropped.
 
 The new-game skeleton itself is data-driven: spawn, names, and money come
 from `field.boot` ([Data Model](Concepts-Data-Model)), so most mods patch
-that instead of wrapping `save.new_game`.
+that instead of wrapping `save.new_game`. (`field.boot` is a Gen 1 surface;
+see below for what Gold shares.)
+
+## Gold
+
+Gold's save is its own implementation (`src/core/gen2/Save.lua`, driven from
+`src/core/Game2.lua`), not a branch inside `SaveData`: the party struct, the
+boxes, the phone book and the event bitfield are Gen 2 shapes with their own
+format number and their own migration ladder. What is shared is deliberate,
+and it is exactly the mod-facing surface:
+
+- **The file format.** Both generations serialize through the same data-only
+  serializer: deterministic key order, rolling backup, staged `.tmp` write,
+  a save can never execute code. Gold's slots live under `saves/gold/` beside
+  the Gen 1 games' own, and orphaned slot files are re-indexed on boot if
+  `options.lua` loses its slot registry.
+- **`mod.save`.** Per-mod state persists under `save.modData[modId]` on Gold
+  exactly as on Gen 1 (`Game2:adoptSave` points the loader at the same
+  bucket), and `mod.options` reads the same version-independent
+  `options.lua`.
+- **The lifecycle.** `save.created`, `save.writing`, `save.loading`,
+  `save.loaded`, the `save.write` veto and the `save.new_game` hook all fire
+  at the same moments Gen 1 fires them, with the same payloads.
+
+Two divergences worth knowing:
+
+- **A Gold save stamps no `meta` block.** Nothing records the active mod set,
+  so `save.loaded`'s `modsDiff` reports every active mod as newly active on a
+  Gold load, and `mod.migrations` chains replay from the beginning on every
+  CONTINUE rather than once per version bump. A migration that claims Gold
+  must be idempotent; the `bucket.stage == nil` guard in the example above
+  is the shape to copy.
+- **Validation is structural, not a content quarantine.** Gold's validate
+  scrubs script memory, event bytes, map scenes, player state and mail
+  against what the cart could have written, and logs the report; there is no
+  LOST box on Gold. A species record that changed underneath a save is
+  reconciled from the live data on CONTINUE instead
+  (`Mon.syncSaveIdentity`).

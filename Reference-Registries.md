@@ -4,7 +4,9 @@
 # Registry reference
 
 One section per registry: merge semantics, the `Data` table the merge
-writes, and the value schema. Concepts and verbs:
+writes, and the value schema. Where Gold differs -- a different table, a
+different record, or no home at all -- the registry carries a Gen 2
+subsection built from the same catalog entry. Concepts and verbs:
 [Concepts: Registries](Concepts-Registries).
 
 ## ai_classes
@@ -30,6 +32,36 @@ writes, and the value schema. Concepts and verbs:
 ```lua
 mod.content.ai_classes:patch("OPP_BROCK", { uses = 9 })
 ```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2AiClasses`
+
+## apricorns
+
+- semantics: `record`
+- target: none
+
+Gen 2 only: Red, Blue and Yellow have no such system, so there is no
+Gen 1 table to merge into and a write here on a Gen 1 boot is dropped
+and reported. See the Gold subsection below for where it does land.
+
+| field | type | required |
+|---|---|---|
+| `apricorn` | items id | yes |
+| `ball` | items id | yes |
+| `event` | integer >= 0 | yes |
+| `index` | integer >= 1 | yes |
+
+```lua
+mod.content.apricorns:override("RED_APRICORN", { apricorn = "RED_APRICORN", ball = "ULTRA_BALL", event = 600, index = 1 })
+```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Apricorns`
 
 ## audio
 
@@ -61,6 +93,11 @@ mod.content.audio:override("mapSongs", { ... })
 mod.content.balls:override("GREAT_BALL", { randMax = 180, hpFactor = 12 })
 ```
 
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Balls`
+
 ## battle_anims
 
 - semantics: `record`
@@ -69,6 +106,35 @@ mod.content.balls:override("GREAT_BALL", { randMax = 180, hpFactor = 12 })
 
 ```lua
 mod.content.battle_anims:register("SHADOW_BALL", { seq = { ... } })
+```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2BattleAnims`
+
+The record differs; the registry name, the verbs and the id space
+do not.
+
+Id = a top-level key of the target table. Keys not listed here are
+accepted and merged as-is.
+
+| key | type |
+|---|---|
+| `bank` | integer >= 0 |
+| `framesets` | map of string -> list of list of any value |
+| `generation` | integer >= 1 |
+| `gfx` | map of string -> {image, tiles, wide} |
+| `ids` | map of string -> string |
+| `moves` | map of string -> string |
+| `oamsets` | map of string -> {sprites, vtile} |
+| `objects` | map of string -> {fixY?, flags?, frameset, func, gfx, palette} |
+| `scriptOrder` | list of string |
+| `scripts` | map of string -> list of list of any value |
+| `source` | string |
+
+```lua
+mod.content.battle_anims:patch("moves", { SHADOW_BALL = "5e86" })
 ```
 
 ## battle_sprite_scales
@@ -135,6 +201,74 @@ accepted and merged as-is.
 mod.content.constants:patch("levelCap", 80)
 ```
 
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Constants`
+
+The record differs; the registry name, the verbs and the id space
+do not.
+
+Id = a top-level key of the target table. Keys not listed here are
+accepted and merged as-is.
+
+| key | type |
+|---|---|
+| `battleAnimBgPaletteOrder` | list of string |
+| `battleAnimFramesetOrder` | list of string |
+| `battleAnimFuncOrder` | list of string |
+| `battleAnimGfxOrder` | list of string |
+| `battleAnimOamsetOrder` | list of string |
+| `battleAnimObPaletteOrder` | list of string |
+| `battleAnimObjectOrder` | list of string |
+| `battleBgEffectOrder` | list of string |
+| `cmdQueueOrder` | list of string |
+| `decoDescOrder` | list of string |
+| `eggGroupOrder` | list of string |
+| `environmentOrder` | list of string |
+| `evolveMethodOrder` | list of string |
+| `fishGroupOrder` | list of string |
+| `floorOrder` | list of string |
+| `generation` | integer >= 1 |
+| `growthRateOrder` | list of string |
+| `heldEffectOrder` | list of string |
+| `iconOrder` | list of string |
+| `itemMenuOrder` | list of string |
+| `itemNameCount` | integer >= 0 |
+| `itemOrder` | list of string |
+| `landmarkOrder` | list of string |
+| `mapCallbackOrder` | list of string |
+| `mapGroups` | list of {group, height, map, name, width} |
+| `mapOrder` | list of string |
+| `moveEffectOrder` | list of string |
+| `moveOrder` | list of string |
+| `musicOrder` | list of string |
+| `numOverworldSprites` | integer >= 0 |
+| `paletteOrder` | list of string |
+| `phoneContactOrder` | list of string |
+| `pocketOrder` | list of string |
+| `sfxOrder` | list of string |
+| `source` | string |
+| `spawnOrder` | list of string |
+| `specialCallOrder` | list of string |
+| `specialOrder` | list of string |
+| `speciesOrder` | list of string |
+| `spriteOrder` | list of string |
+| `spritePokemon` | integer >= 0 |
+| `stdScriptOrder` | list of string |
+| `tilesetOrder` | list of string |
+| `tradeDialogOrder` | list of string |
+| `tradeGenderOrder` | list of string |
+| `trainerClassMembers` | map of string -> list of string |
+| `trainerClassOrder` | list of string |
+| `trainerTypeOrder` | list of string |
+| `treeMonSetOrder` | list of string |
+| `types` | map of string -> integer >= 0 |
+
+```lua
+mod.content.constants:patch("speciesOrder", { [252] = "MODMON" })
+```
+
 ## cries
 
 - semantics: `record`
@@ -144,6 +278,32 @@ mod.content.constants:patch("levelCap", 80)
 ```lua
 mod.content.cries:patch("PIKACHU", { pitch = 200 })
 ```
+
+## decorations
+
+- semantics: `record`
+- target: none
+
+Gen 2 only: Red, Blue and Yellow have no such system, so there is no
+Gen 1 table to merge into and a write here on a Gen 1 boot is dropped
+and reported. See the Gold subsection below for where it does land.
+
+| field | type | required |
+|---|---|---|
+| `action` | string | no |
+| `flag` | integer >= 0 | yes |
+| `name` | string | yes |
+| `sprite` | integer 0..255 | yes |
+| `type` | integer 1..6 | yes |
+
+```lua
+mod.content.decorations:patch("deco:2", { name = "COZY" })
+```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Decorations`
 
 ## encounters
 
@@ -160,6 +320,36 @@ mod.content.cries:patch("PIKACHU", { pitch = 200 })
 mod.content.encounters:patch("ROUTE_1", { grass = { rate = 30 } })
 ```
 
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Encounters`
+
+The record differs; the registry name, the verbs and the id space
+do not.
+
+Id = a top-level key of the target table. Keys not listed here are
+accepted and merged as-is.
+
+| key | type |
+|---|---|
+| `bugContest` | list of {chance, max, min, species} |
+| `fishGroups` | map of string -> {chance, good, id?, index?, old, super} |
+| `generation` | integer >= 1 |
+| `grass` | map of string -> {map?, rates, slots} |
+| `roamMaps` | list of {map, to} |
+| `rocks` | map of string -> string |
+| `source` | string |
+| `swarmGrass` | map of string -> {map?, rates, slots} |
+| `swarmWater` | map of string -> {map?, rate, slots} |
+| `treeSets` | map of string -> {common, rare} |
+| `trees` | map of string -> string |
+| `water` | map of string -> {map?, rate, slots} |
+
+```lua
+mod.content.encounters:patch("grass", { ROUTE_29 = { rates = { NITE = 40 } } })
+```
+
 ## evolution_methods
 
 - semantics: `record`
@@ -173,6 +363,11 @@ mod.content.encounters:patch("ROUTE_1", { grass = { rate = 30 } })
 ```lua
 mod.content.evolution_methods:register("FRIENDSHIP", { check = fn })
 ```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2EvolutionMethods`
 
 ## field
 
@@ -189,18 +384,25 @@ accepted and merged as-is.
 | `flyOrder` | list of string |
 | `hiddenItems` | map of string -> list of {item, x, y} |
 | `ledges` | list of {facing, input, ledgeTile, standingTile, tileset?} |
-| `playerPics` | {back?, demoBack?, front?} |
+| `playerPics` | {back?, demoBack?, front?, oakBack?} |
 | `townMap` | {background?, cursorOrder?, gridPixelSize?, locations?, nest?} |
 
 ```lua
 mod.content.field:patch("boot", { startMap = "SABLE_COVE" })
 ```
 
+### On Gold (Gen 2)
+
+No Gen 2 home: Gold reimplements this system without reading the
+registry, so a write here is dropped and reported on a Gold boot.
+`docs/mod-api-gen2-compat.md` in the engine repo lists what is left
+to do for each one.
+
 ## font
 
 - semantics: `record`
 - target: `Data.font`
-- value: {advance?, base, charmap?, glyphsPerRow?, image} | {code, seq}
+- value: {advance?, base, charmap?, glyphsPerRow?, image} | {code, seq} | {bold?, file?, size?, spacing?, tiles?, yOffset?}
 
 ```lua
 mod.content.font:register("charmap:hiragana_a", { seq = "あ", code = 256 })
@@ -219,6 +421,29 @@ mod.content.font:register("charmap:hiragana_a", { seq = "あ", code = 256 })
 mod.content.growth_rates:register("ERRATIC", { expForLevel = fn })
 ```
 
+## held_items
+
+- semantics: `record`
+- target: none
+
+Gen 2 only: Red, Blue and Yellow have no such system, so there is no
+Gen 1 table to merge into and a write here on a Gen 1 boot is dropped
+and reported. See the Gold subsection below for where it does land.
+
+| field | type | required |
+|---|---|---|
+| `heldEffect` | string | yes |
+| `heldParameter` | integer 0..255 | no |
+
+```lua
+mod.content.held_items:override("LEFTOVERS", { heldEffect = "HELD_LEFTOVERS", heldParameter = 0 })
+```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2HeldItems`
+
 ## icons
 
 - semantics: `record`
@@ -227,6 +452,19 @@ mod.content.growth_rates:register("ERRATIC", { expForLevel = fn })
 
 ```lua
 mod.content.icons:register("MODMON", "QUADRUPED")  -- a built-in name, or { image = mod.assets:path("icon.png"), frames = 2 }
+```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Icons`
+
+The record differs; the registry name, the verbs and the id space
+do not.
+- value: string | {frames, height, id?, image, index?, width}
+
+```lua
+mod.content.icons:override("TOTODILE", "ICON_MONSTER")
 ```
 
 ## item_effects
@@ -244,6 +482,11 @@ mod.content.icons:register("MODMON", "QUADRUPED")  -- a built-in name, or { imag
 ```lua
 mod.content.item_effects:register("MOON_FLUTE", { use = fn, field = true })
 ```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2ItemEffects`
 
 ## items
 
@@ -266,6 +509,32 @@ mod.content.item_effects:register("MOON_FLUTE", { use = fn, field = true })
 mod.content.items:patch("POTION", { price = 100 })
 ```
 
+## landmarks
+
+- semantics: `record`
+- target: none
+
+Gen 2 only: Red, Blue and Yellow have no such system, so there is no
+Gen 1 table to merge into and a write here on a Gen 1 boot is dropped
+and reported. See the Gold subsection below for where it does land.
+
+| field | type | required |
+|---|---|---|
+| `id` | string | no |
+| `index` | integer >= 0 | yes |
+| `name` | string | yes |
+| `x` | integer >= 0 | yes |
+| `y` | integer >= 0 | yes |
+
+```lua
+mod.content.landmarks:patch("LANDMARK_ROUTE_29", { x = 12 })
+```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Landmarks.landmarks`
+
 ## link_fields
 
 - semantics: `record`
@@ -281,6 +550,13 @@ mod.content.items:patch("POTION", { price = 100 })
 mod.content.link_fields:register("held_item", { rev = 1, pack = fn, unpack = fn })
 ```
 
+### On Gold (Gen 2)
+
+No Gen 2 home: Gold reimplements this system without reading the
+registry, so a write here is dropped and reported on a Gold boot.
+`docs/mod-api-gen2-compat.md` in the engine repo lists what is left
+to do for each one.
+
 ## map_scripts
 
 - semantics: `compose`
@@ -290,6 +566,13 @@ mod.content.link_fields:register("held_item", { rev = 1, pack = fn, unpack = fn 
 ```lua
 mod.content.map_scripts:register("PALLET_TOWN", { talk = { ... } })
 ```
+
+### On Gold (Gen 2)
+
+No Gen 2 home: Gold reimplements this system without reading the
+registry, so a write here is dropped and reported on a Gold boot.
+`docs/mod-api-gen2-compat.md` in the engine repo lists what is left
+to do for each one.
 
 ## map_songs
 
@@ -316,14 +599,20 @@ mod.content.map_songs:override("PALLET_TOWN", "Music_Routes1")
 | `index` | integer >= 0 | no |
 | `label` | string | no |
 | `objects` | list of any value | no |
+| `palette` | string | no |
 | `signs` | list of any value | no |
 | `tileset` | tilesets id | yes |
-| `warps` | list of {destMap, destWarp, x, y} | no |
+| `warps` | list of {destGroup?, destMap, destMapNum?, destWarp, x, y} | no |
 | `width` | integer >= 1 | yes |
 
 ```lua
 mod.content.maps:register("MY_CAVE", { tileset = "CAVERN", ... })
 ```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Maps`
 
 ## migrations
 
@@ -349,6 +638,11 @@ mod.content.migrations:register("my_mod", { since = "1.0.0", run = fn })
 ```lua
 mod.content.move_effects:register("DRAIN_PP_EFFECT", { kind = "primary", run = fn })
 ```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2MoveEffects`
 
 ## moves
 
@@ -399,6 +693,71 @@ mod.content.music:register("MOD_SONG", { file = "song.ogg" })
 mod.content.palettes:override("MEWMON", { {255,255,255}, ... })
 ```
 
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Palettes`
+
+The record differs; the registry name, the verbs and the id space
+do not.
+
+Id = a top-level key of the target table. Keys not listed here are
+accepted and merged as-is.
+
+| key | type |
+|---|---|
+| `battleObjects` | map of string -> list of list of integer 0..255 |
+| `bg` | list of list of list of integer 0..255 |
+| `daytimes` | list of string |
+| `environments` | map of string -> map of one of "MORN" | "DAY" | "NITE" | "DARK" -> list of integer >= 0 |
+| `expBar` | list of list of integer 0..255 |
+| `generation` | integer >= 1 |
+| `hpBar` | map of one of "green" | "yellow" | "red" | "blue" -> list of list of integer 0..255 |
+| `objects` | map of one of "MORN" | "DAY" | "NITE" | "DARK" -> list of list of list of integer 0..255 |
+| `partyMenu` | list of list of list of integer 0..255 |
+| `pokemon` | map of string -> {normal, shiny} |
+| `roofSlot` | integer 0..7 |
+| `roofs` | map of integer >= 0 -> {mornDay, nite} |
+| `slotNames` | list of string |
+| `source` | string |
+| `trainers` | map of string -> list of list of integer 0..255 |
+
+```lua
+mod.content.palettes:patch("pokemon", { TOTODILE = { shiny = { {255,255,255}, {255,0,0} } } })
+```
+
+## phone_contacts
+
+- semantics: `record`
+- target: none
+
+Gen 2 only: Red, Blue and Yellow have no such system, so there is no
+Gen 1 table to merge into and a write here on a Gen 1 boot is dropped
+and reported. See the Gold subsection below for where it does land.
+
+| field | type | required |
+|---|---|---|
+| `callee` | string | no |
+| `calleeKey` | string | no |
+| `calleeTime` | integer 0..7 | no |
+| `caller` | string | no |
+| `callerKey` | string | no |
+| `callerTime` | integer 0..7 | no |
+| `class` | string | no |
+| `index` | integer >= 0 | yes |
+| `map` | maps id | no |
+| `member` | string | no |
+| `number` | integer 0..255 | no |
+
+```lua
+mod.content.phone_contacts:patch("PHONE_YOUNGSTER_JOEY", { map = "ROUTE_31" })
+```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2PhoneContacts`
+
 ## pokemon
 
 - semantics: `record`
@@ -413,7 +772,7 @@ mod.content.palettes:override("MEWMON", { {255,255,255}, ... })
 | `catchRate` | integer 0..255 | yes |
 | `cry` | cries id | no |
 | `dex` | integer >= 1 | yes |
-| `dexEntry` | {heightFt, heightIn, kind, text, weight} | no |
+| `dexEntry` | {heightFt, heightIn, heightM?, kind, text, weight, weightKg?} | no |
 | `evolutions` | list of {item?, level?, method, species} | yes |
 | `frontSize` | integer 1..7 | yes |
 | `growthRate` | growth_rates id | yes |
@@ -433,6 +792,72 @@ mod.content.palettes:override("MEWMON", { {255,255,255}, ... })
 ```lua
 mod.content.pokemon:patch("MEW", { baseStats = { attack = 120 } })
 ```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.pokemon`
+
+The record differs; the registry name, the verbs and the id space
+do not.
+
+| field | type | required |
+|---|---|---|
+| `baseExp` | integer 0..255 | yes |
+| `baseStats` | {attack, defense, hp, specialAttack, specialDefense, speed} | yes |
+| `battleScaleBack` | number 0.25..4 | no |
+| `battleScaleFront` | number 0.25..4 | no |
+| `catchRate` | integer 0..255 | yes |
+| `cry` | cries id | no |
+| `dex` | integer >= 1 | yes |
+| `eggGroups` | list of string | no |
+| `eggGroupsRaw` | integer 0..255 | no |
+| `eggMoves` | list of moves id | no |
+| `eggSteps` | integer >= 0 | no |
+| `evolutions` | list of {comparison?, into, item?, level?, method, time?} | yes |
+| `genderRatio` | integer 0..255 | no |
+| `growthRate` | growth_rates id | yes |
+| `growthRateId` | integer 0..255 | no |
+| `id` | string | yes |
+| `index` | integer 0..255 | no |
+| `items` | list of items id | no |
+| `levelMoves` | list of {level, move} | yes |
+| `name` | string | yes |
+| `picSize` | integer 1..7 | yes |
+| `source` | string | no |
+| `spriteBack` | file path | yes |
+| `spriteFront` | file path | yes |
+| `tmhm` | list of moves id | no |
+| `tmhmRaw` | list of integer 0..255 | no |
+| `trueColor` | boolean | no |
+| `types` | list of type_chart id | yes |
+
+```lua
+mod.content.pokemon:patch("TOTODILE", { baseStats = { specialAttack = 80 } })
+```
+
+## radio_channels
+
+- semantics: `record`
+- target: none
+
+Gen 2 only: Red, Blue and Yellow have no such system, so there is no
+Gen 1 table to merge into and a write here on a Gen 1 boot is dropped
+and reported. See the Gold subsection below for where it does land.
+
+| field | type | required |
+|---|---|---|
+| `channel` | integer 0..255 | yes |
+| `name` | string | no |
+
+```lua
+mod.content.radio_channels:register("PIRATE_RADIO", { channel = 9, name = "PIRATE RADIO" })
+```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2RadioChannels`
 
 ## render_pipelines
 
@@ -470,6 +895,13 @@ mod.content.render_pipelines:register("voxel", { label = "VOXEL", levels = { "OF
 mod.content.rulesets:register("no_crits", { name = "no crits", critRate = 0 })
 ```
 
+### On Gold (Gen 2)
+
+No Gen 2 home: Gold reimplements this system without reading the
+registry, so a write here is dropped and reported on a Gold boot.
+`docs/mod-api-gen2-compat.md` in the engine repo lists what is left
+to do for each one.
+
 ## screens
 
 - semantics: `record`
@@ -497,14 +929,46 @@ mod.content.sfx:register("SFX_MOD_CHIME", { file = "chime.ogg" })
 
 | field | type | required |
 |---|---|---|
+| `anchorX` | number | no |
+| `anchorY` | number | no |
+| `frameHeight` | integer >= 1 | no |
+| `frameWidth` | integer >= 1 | no |
 | `frames` | integer >= 1 | yes |
 | `id` | string | no |
 | `image` | file path | yes |
+| `paletteSource` | string | no |
 | `trueColor` | boolean | no |
 | `walker` | boolean | no |
 
 ```lua
 mod.content.sprites:register("SPRITE_HERO", { image = "...", frames = 6 })
+```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Sprites`
+
+The record differs; the registry name, the verbs and the id space
+do not.
+
+| field | type | required |
+|---|---|---|
+| `frames` | integer >= 1 | yes |
+| `icon` | string | no |
+| `id` | string | no |
+| `image` | file path | yes |
+| `palette` | string | no |
+| `paletteId` | integer 0..7 | no |
+| `paletteSource` | string | no |
+| `source` | string | no |
+| `species` | pokemon id | no |
+| `spriteType` | one of "WALKING_SPRITE" | "STANDING_SPRITE" | "STILL_SPRITE" | "POKEMON_SPRITE" | no |
+| `trueColor` | boolean | no |
+| `walker` | boolean | no |
+
+```lua
+mod.content.sprites:patch("SPRITE_BEAUTY", { palette = "PAL_OW_RED", paletteId = 0 })
 ```
 
 ## statuses
@@ -531,6 +995,11 @@ mod.content.sprites:register("SPRITE_HERO", { image = "...", frames = 6 })
 mod.content.statuses:patch("BRN", { catchBonus = 12 })
 ```
 
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Statuses`
+
 ## strings
 
 - semantics: `record`
@@ -551,6 +1020,11 @@ mod.content.strings:override("But, it failed!", "Echec !")
 mod.content.text:override("_PalletTownText1", "HELLO!")
 ```
 
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Text`
+
 ## text_pointers
 
 - semantics: `deep`
@@ -564,6 +1038,13 @@ shape.
 ```lua
 mod.content.text_pointers:patch("PalletTown", { TEXT_PALLETTOWN_SIGN = { text = "_MySign" } })
 ```
+
+### On Gold (Gen 2)
+
+No Gen 2 home: Gold reimplements this system without reading the
+registry, so a write here is dropped and reported on a Gold boot.
+`docs/mod-api-gen2-compat.md` in the engine repo lists what is left
+to do for each one.
 
 ## tilesets
 
@@ -589,6 +1070,11 @@ mod.content.text_pointers:patch("PalletTown", { TEXT_PALLETTOWN_SIGN = { text = 
 mod.content.tilesets:register("MY_TILES", { image = "...", blocks = { ... } })
 ```
 
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Tilesets`
+
 ## tokens
 
 - semantics: `record`
@@ -609,16 +1095,44 @@ mod.content.tokens:register("CLOCK", function(game) return "12" end)
 | `aiClass` | ai_classes id | no |
 | `aiMods` | any value | no |
 | `baseMoney` | integer >= 0 | no |
+| `basePic` | trainers id | no |
 | `battleTheme` | music id | no |
 | `brain` | function | no |
 | `id` | string | yes |
 | `index` | integer 0..255 | no |
 | `name` | string | yes |
+| `paletteSource` | string | no |
 | `parties` | list of list of {level, species} | yes |
 | `pic` | file path | no |
+| `trueColor` | boolean | no |
 
 ```lua
 mod.content.trainers:patch("OPP_BROCK", { baseMoney = 99 })
+```
+
+### On Gold (Gen 2)
+
+- semantics: `record`
+- target: `Data.gen2Trainers`
+
+The record differs; the registry name, the verbs and the id space
+do not.
+
+| field | type | required |
+|---|---|---|
+| `attributes` | list of integer 0..255 | no |
+| `baseMoney` | integer >= 0 | no |
+| `encounterMusic` | music id | no |
+| `id` | string | no |
+| `index` | integer 0..255 | no |
+| `items` | list of items id | no |
+| `name` | string | yes |
+| `pic` | file path | no |
+| `trainers` | list of {id?, index?, name, party, trainerType?} | yes |
+| `trueColor` | boolean | no |
+
+```lua
+mod.content.trainers:patch("BEAUTY", { baseMoney = 99 })
 ```
 
 ## transitions
@@ -636,6 +1150,13 @@ mod.content.trainers:patch("OPP_BROCK", { baseMoney = 99 })
 ```lua
 mod.content.transitions:register("dissolve", { frames = 30, draw = fn })
 ```
+
+### On Gold (Gen 2)
+
+No Gen 2 home: Gold reimplements this system without reading the
+registry, so a write here is dropped and reported on a Gold boot.
+`docs/mod-api-gen2-compat.md` in the engine repo lists what is left
+to do for each one.
 
 ## type_chart
 

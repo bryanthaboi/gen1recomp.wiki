@@ -56,30 +56,66 @@ this path.
 
 ## Test suites
 
+`scripts/test.sh` is the unified entry point: it runs every tier this
+checkout can run and exits non-zero if any fails. Tiers that need only
+the committed fixture dataset (`tests/fixture_data/`) run anywhere,
+including a ROM-less CI box; the content tier asserts real game facts
+and is skipped automatically until the ROM has been imported.
+
 ```sh
-luajit tests/run_tests.lua              # engine + parity + mod API suites
-luajit tests/run_link_tests.lua         # link play
-luajit tests/run_save_editor_tests.lua  # save editor
+scripts/test.sh          # every tier this checkout can run
+scripts/test.sh --quick  # skip the slow content tier
 ```
 
-The first must end with `0 FAILURES`, the second with
-`ALL LINK TESTS PASSED`. Tests run under LuaJIT (Lua 5.1 semantics) with
-no ROM required — mod suites use the fixture dataset in
-`tests/fixture_data/`.
+Single tiers (LUA=luajit is the default interpreter; the engine targets
+LuaJIT / Lua 5.1 semantics):
+
+```sh
+luajit tests/run_engine.lua            # engine invariants + parity gates (ROM-free)
+luajit tests/run_modkit.lua            # mod SDK (ROM-free)
+luajit tests/run_tests.lua             # content behavior; needs data/generated/
+luajit tests/run_save_editor_tests.lua # save editor logic/panel tests
+luajit tests/run_link_tests.lua        # link play loopback lockstep; needs data/generated/
+```
+
+The content suite must end with `0 FAILURES`, the link suite with
+`ALL LINK TESTS PASSED`.
 
 ## Deleting generated files (macOS)
 
-```sh
-rm -rf data/generated assets/generated \
-  "$HOME/Library/Application Support/LOVE/pokemon-love2d/data/generated" \
-  "$HOME/Library/Application Support/LOVE/pokemon-love2d/assets/generated"
+Each imported game keeps its own cache under the LÖVE save directory:
+`red/`, `blue/`, `yellow/`, and `gold/` each hold a `data/generated/`,
+an `assets/generated/`, and a `rom-cache.complete` marker.
 
-rm -f "$HOME/Library/Application Support/LOVE/pokemon-love2d/rom-cache.complete"
+```sh
+rm -rf data/generated assets/generated
+cd "$HOME/Library/Application Support/LOVE/pokemon-love2d"
+rm -rf red blue yellow gold data/generated assets/generated rom-cache.complete
 ```
 
-The next launch re-imports from the ROM. On Linux and Windows the cache
+(The last three paths cover a pre-multi-game install's flat cache.) The
+next launch re-imports from the ROM. On Linux and Windows the cache
 lives under the LÖVE save directory listed in
 [Save Editor](Guide-Save-Editor).
+
+## Packaging builds
+
+`scripts/build.sh [mac|win|linux|android|ios|all]` packs `game.love`
+(engine, data, the save editor, and the ROM manifests; never
+`*/generated/`) and fuses it onto each platform's LÖVE binary, writing
+distributables into `dist/` (`gen1recomp-macos.zip`, `-win64.zip`,
+`-linux.zip` AppImage, the Android APK, the iOS app). `--version X.Y.Z`
+stamps the release version; code signing and notarization flags are
+documented in the script header. Per-platform wrappers
+(`build_windows.ps1`, `build_switch.sh`, `build_xbox_uwp.sh`,
+`linux-arm64/build_appimage.sh`) live beside it.
+
+One Windows-specific asset: `gen1tls.dll`, the native TLS dialer that
+gives mods `love.system.tlsOpen`/`tls*` for `wss://` connections. CI
+builds it (`native/tls_dial/`) and `build.sh` bundles it into the
+Windows zip from `dist/native/win-x64/gen1tls.dll` (or `GEN1TLS_DLL`).
+A local Windows package without it still runs; the build warns and
+`wss://` stays unavailable.
 
 ## Layout
 

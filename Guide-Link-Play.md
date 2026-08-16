@@ -25,6 +25,15 @@ anything else happens:
 The details, and how mod authors keep their mods link-safe, are in
 [Link Compatibility](Guide-Link-Compatibility).
 
+## Gold
+
+Link play is a Gen 1 feature today: Red, Blue and Yellow can host and join,
+and Gold's START menu has no LINK entry. The handshake knows about
+generations anyway, so a Gold build meeting a Gen 1 build (or any build from
+before Gold existed) is refused with a clear wrong-game message rather than
+misread as an outdated version. Cross-generation trading, the cart's Time
+Capsule, is not built yet.
+
 ## Troubleshooting
 
 - Both machines must reach each other on the UDP port — on separate
@@ -34,3 +43,6 @@ The details, and how mod authors keep their mods link-safe, are in
 - Trades that keep being refused under the subset verdict involve
   modded species or moves; trade vanilla mons, or install the same mods
   on both sides.
+- Two unmodified games that trade but refuse to battle are on different
+  engine releases; battles run both machines in lockstep, so update both
+  sides to the same version and reconnect.

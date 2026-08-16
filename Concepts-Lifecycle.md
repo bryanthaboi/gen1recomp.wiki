@@ -24,12 +24,19 @@ boot -> import -> discover -> load -> merge -> play -> save
    any mod runs, so a mod's `register` on a vanilla id collides and must
    say `override`.
 4. **Load.** Manifest enforcement runs first: engine `game_version`
-   ranges, hard dependencies (present, enabled, in range), conflict
-   declarations, and dependency cycles, each failing only the mods
-   involved. Entry chunks then run in dependency order (dependencies
-   first, then `priority` ascending, ties by id). Each chunk runs under a
-   rollback journal: if it errors, every registration it made and every
-   subscription it took are undone, so a broken mod leaves zero residue.
+   ranges, the `games` list against the booted game, hard dependencies
+   (present, enabled, in range, and not
+   [scoped to another game](Reference-Manifest#dependency-entry-formats)),
+   conflict declarations, missing
+   [`required_imports`](Reference-Manifest#required-user-supplied-files),
+   and dependency cycles, each failing only the mods involved. Entry
+   chunks then run in dependency order (dependencies first, then
+   `priority` ascending, ties by id), each inside its own sandbox
+   (`src/mods/Sandbox.lua`): a private `_G`, compat stand-ins for the
+   removed globals, and no reach into the engine's namespace. Each chunk
+   runs under a rollback journal: if it errors, every registration it
+   made and every subscription it took are undone, so a broken mod leaves
+   zero residue.
 5. **Merge.** Registered content folds over the imported base data, one
    registry at a time (`Loader:load`, merge loop). A cross-reference pass
    then resolves id-typed fields against the merged world and reports
@@ -80,3 +87,4 @@ Both fire exactly once per boot, with or without mods installed. Under
 | Reach the live `Game` | `game.ready` payload |
 | Touch the overworld (`mod.world`) | after `game.ready` |
 | Read another mod's exports | `mod.find(id)` — after that mod loaded |
+| Poll `mod.fetch` / `mod.job` handles | any time; `poll` never blocks, and handles are released on unload |

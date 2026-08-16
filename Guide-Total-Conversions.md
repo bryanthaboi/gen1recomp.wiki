@@ -37,6 +37,20 @@ python3 tools/modkit.py scaffold my_conversion --profile total_conversion
 The deep registries take `override` as the total-conversion verb: it
 replaces a whole key where `patch` folds into it.
 
+## One generation at a time
+
+A total conversion is a Gen 1 project today. The surfaces the table above
+leans on hardest are Gen 1 surfaces: `field.boot`, `map_scripts`,
+`text_pointers`, `rulesets` and `transitions` have no Gen 2 home, so on a
+Gold boot those writes are taken, dropped and reported, and there is no
+sanctioned way to replace Gold's boot flow or story
+([Data Model](Concepts-Data-Model#the-same-registries-on-gold)). Omitting
+the manifest's `games` key already means Gen 1 only, so an existing
+conversion is safe by default; declare `games` explicitly only if you also
+ship Gen 2 content, and keep the conversion itself off Gold boots rather
+than half-loading there
+([Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2)).
+
 ## What a conversion must not replace
 
 - **The ROM import.** It stays mandatory — it supplies fonts, UI plumbing

@@ -172,7 +172,30 @@ everywhere, say so: `["gen1", "gen2"]` or `["all"]`.
 is left out too, carrying the dependency's own wording (`depends on X, which
 does not run here (For Blue, not Red)`). It is reported as a skip rather than a
 failure and neither mod lands on the boot error list, but the mod does not run.
-Every hard dependency in the chain has to cover the same games.
+Every hard dependency in the chain has to cover the same games, unless the
+spec scopes itself out of a game (next).
+
+**A dependency can scope itself to some games.** A spec written as an object
+may carry its own `games` list, and optionally a `game_version` engine range,
+beside `id` and `range`:
+
+```json
+"dependencies": [
+  { "id": "pokegear_cards", "range": "^1.0.0", "games": ["gen2"] }
+]
+```
+
+On a boot the scope does not cover, the loader treats the spec as if it were
+not written: the dependency is not required there, does not order the load
+there, and cannot skip or fail you there (`src/mods/ModTargets.lua`
+`specApplies`; the cycle check and the load order read the same answer). On a
+covered boot it is a hard dependency like any other. This is how a
+`["gen1", "gen2"]` mod leans on a Gold-only helper without dragging it onto
+Red: the helper claims `["gold"]`, the dependent scopes the spec to
+`["gen2"]`, and both boots come up clean. `gen2check` follows the scope too,
+so a dependency scoped away from Gen 2 draws no `MK401`, and the launcher's
+dependency verdict never shows an out-of-scope dependency as
+`Needs <id> (not for Gold)`.
 
 **The player can overrule you, in one direction only.** The in-game mod manager
 offers `TRY HERE ANYWAY` for any mod that does not claim *this* game. The choice
@@ -190,6 +213,13 @@ in-game manager shows the same as `ENABLED (NOT THIS GAME)` with the skipped
 glyph. The launcher's dependency verdict asks the same question of your
 dependencies: `Needs <id> (not for Gold)` rather than `Ready`.
 
+Enablement is per game as well, and it is a different switch from targeting.
+Each installed mod carries one enable checkbox per game
+(`options.modsByVersion`); the launcher panel, the in-game manager and the
+loader all read the same per-game answer, and the first launch after the
+switch went per-game copies the old shared flag to every game, so nothing
+turns itself off. Disabling a mod on Gold says nothing about Red.
+
 ## Step 3: prefer the API over the modules
 
 Before doing any adapter work, check whether you need the modules at all. In new
@@ -199,6 +229,15 @@ the `Game2` *instance*, read on every touch rather than cached; `mod.world` is
 the Gen 1 or Gen 2 `WorldAPI` behind one method set. Neither needs
 `engine_internals`. The `game.ready` payload and every `ui.*` hook's first
 argument carry the same live game.
+
+The shared method set keeps growing on the world side: `mod.world` answers
+`availableFieldActions` / `useFieldAction` (the contextual field shortcuts,
+where Gold adds its own `headbutt`, `whirlpool`, `waterfall`, `sweet_scent`
+and `squirtbottle` ids beside the shared ones) and the read-only `mapOverview`
+minimap on both generations, each resolved through that generation's own
+bike, collision, badge and fishing rules. The battle screen's
+`battle.bottom_ui_visible` and `battle.status_hud_visible` hooks answer on
+Gold too, so a HUD-hiding mod needs no adapter at all.
 
 Anything you can express as a registry write, a hook or an event subscription is
 generation-agnostic already and needs nothing from this page. The adapter exists
@@ -221,9 +260,9 @@ Gold boot that has mods.
 | `src.world.Map` | alias | `src/world/gen2/Map.lua` | 28 / 2 / 9 |
 | `src.world.NPC` | alias | `src/world/gen2/Npc.lua` | 27 / 0 / 1 |
 | `src.pokemon.Boxes` | facade | over `src/core/gen2/Boxes.lua` | 22 / 0 / 0 |
-| `src.battle.BattleState` | facade | over `src/ui/gen2/BattleState.lua` | 16 / 2 / 39 |
+| `src.battle.BattleState` | facade | over `src/ui/gen2/BattleState.lua` | 16 / 2 / 41 |
 | `src.ui.PartyMenu` | facade | over `src/ui/gen2/PartyMenu.lua` | 15 / 2 / 16 |
-| `src.world.WorldAPI` | alias | `src/world/gen2/WorldAPI.lua` | 12 / 2 / 0 |
+| `src.world.WorldAPI` | alias | `src/world/gen2/WorldAPI.lua` | 15 / 2 / 0 |
 | `src.world.PikachuFollower` | alias | `src/world/gen2/Follower.lua` | 10 / 0 / 11 |
 | `src.script.ScriptRunner` | facade | over `src/script/gen2/Vm.lua` | 10 / 7 / 1 |
 | `src.ui.OptionsMenu` | facade | over `src/ui/gen2/OptionsMenu.lua` | 8 / 0 / 1 |
@@ -594,8 +633,8 @@ profile to test in, and `POKEPORT_DEV=1` adds the console and `F5` hot reload.
 ## What this guide does not promise
 
 - **Coverage is partial and will stay partial.** 15 Gen 1 modules are served out
-  of a much larger engine, and within those 15 the coverage table records 288
-  backed members against 32 warned and 161 absent. The absent ones are not a
+  of a much larger engine, and within those 15 the coverage table records 291
+  backed members against 32 warned and 163 absent. The absent ones are not a
   backlog; most are absent because there is no honest Gen 2 answer, and each
   carries its reason. The counts move as the adapter learns something: a member
   that turns out to answer nil is demoted rather than left flattering the table.

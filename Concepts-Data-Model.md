@@ -181,6 +181,60 @@ mod.content.text_pointers:patch("PalletTown", {
 Entry fields: `text`, `label`, `asm`, `mart` (a list of item ids — how
 shop stock is data), `nurse`, `pc`, `cableClub`.
 
+## The same registries on Gold
+
+Registry names are one vocabulary across both generations; what changes per
+generation is where a write lands and, for some registries, the record shape
+(`src/mods/Schemas.lua`, the `Schemas.GEN2` / `Schemas.GEN1` routing tables).
+Four cases:
+
+- **Shared target.** `pokemon`, `moves`, `items`, `type_chart`, `commands`,
+  `screens`, `strings`, `font`, `tokens` and the audio registries keep one
+  Data path in both games and work on Gold as-is.
+- **Routed.** On a Gold boot, `maps`, `tilesets`, `sprites`, `text`,
+  `encounters`, `trainers`, `palettes`, `icons`, `battle_anims`, `constants`,
+  `statuses`, `move_effects`, `item_effects`, `balls`, `ai_classes` and
+  `evolution_methods` merge into `gen2*` namespaces (`data.gen2Maps`,
+  `data.gen2Statuses`, ...) that Gold's own systems read. The registry name a
+  mod uses never changes; only the table underneath it does.
+- **Gen 2 only.** `held_items`, `phone_contacts`, `decorations`, `apricorns`,
+  `landmarks` and `radio_channels` exist because Gold does. Writing one on a
+  Gen 1 boot is a reported drop, not an error.
+- **No Gen 2 home.** `field` (including `field.boot`), `text_pointers`,
+  `map_scripts`, `rulesets`, `transitions` and `link_fields` are Gen 1
+  surfaces: on Gold the write is taken, dropped and reported. Everything this
+  page says about `constants`' seeded gameplay keys, `field` and
+  `text_pointers` is therefore Gen 1 material. On Gold, `constants` addresses
+  `data.gen2Constants`, whose ids are the ROM's ordered name lists
+  (`speciesOrder`, `itemOrder`, ...), and a write there replaces the key
+  rather than deep-merging into it, because list position is the id a script
+  byte resolves through.
+
+A routed registry can also be generation-shaped: the same `register` /
+`patch` call validates against the booting generation's record schema, so a
+wrong-shape record fails loudly instead of merging fields nothing reads. The
+species record is the sharpest case. On Gold, `baseStats` splits `special`
+into `specialAttack` / `specialDefense`, the level-up table is `levelMoves`
+(level 1 rows live there; there is no separate `level1Moves`), the pic size
+is `picSize`, an evolution names `into` rather than `species` (with optional
+`time` and `comparison` arms), and the record carries the breeding block
+(`eggGroups`, `eggMoves`, `eggSteps`, `genderRatio`) and the two wild held
+`items` that Gen 1 has no analogue for.
+
+<!-- snippet: illustrative -->
+```lua
+-- Gen 1 boot
+mod.content.pokemon:patch("MEW", { baseStats = { attack = 120 } })
+-- Gold boot: same registry, Gen 2 shape
+mod.content.pokemon:patch("TOTODILE", { baseStats = { specialAttack = 80 } })
+```
+
+Trainer records take `pic` and `trueColor` on both shapes, and species
+`trueColor` is honored by Gold's battle screen, so a full-color custom
+portrait renders the same way in either game. Field-by-field Gen 2 shapes
+live in [Reference: Registries](Reference-Registries); the migration story is
+[Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2).
+
 ## Map objects and object ids
 
 A map's `objects` list is data like every other record — the shape the
