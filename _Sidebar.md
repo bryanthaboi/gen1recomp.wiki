@@ -5,6 +5,7 @@
 - [Getting Started](Getting-Started)
 - [Cookbook](Cookbook)
 - [Modkit CLI](Guide-Modkit)
+- [Cartkit CLI](Guide-Cartkit)
 
 **Concepts**
 
@@ -49,6 +50,7 @@
 - [Total Conversions](Guide-Total-Conversions)
 - [Link Compatibility](Guide-Link-Compatibility)
 - [Publishing a Mod](Guide-Publishing)
+- [Custom Carts](Guide-Custom-Carts)
 - [Docs Style Guide](Guide-Style)
 
 **Playing**
