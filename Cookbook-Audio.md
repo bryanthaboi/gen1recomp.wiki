@@ -84,3 +84,42 @@ end)
 
 Checkpoint: centers are quieter; the hook re-runs every frame while
 wrapped so tile-distance ramps work too (`ctx.x` / `ctx.y`).
+
+## R55 — Give a species or a trainer its own battle theme
+
+Battle music normally comes from the kind alone (wild / trainer / gym /
+final). Two record fields override it for one opponent, both taking a
+`music` id, so a legendary can fight to its own track:
+
+<!-- snippet: run -->
+```lua
+mod.content.music:register("Music_LegendTheme",
+  { file = mod.assets:path("assets/legend.ogg") })
+
+-- wild battles with this species
+mod.content.pokemon:patch("MEWTWO", { battleTheme = "Music_LegendTheme" })
+
+-- every battle this trainer class fights
+mod.content.trainers:patch("OPP_GIOVANNI", { battleTheme = "Music_LegendTheme" })
+```
+
+The species theme applies to **wild** battles only, so a trainer whose
+lead happens to be that species still fights to the trainer's own theme;
+`trainers.battleTheme` wins wherever both could apply. The victory jingle
+stays kind-based either way.
+
+On Gold the same two fields work, spelled the same way — the trainer one
+lives on the trainer **class** record:
+
+<!-- snippet: illustrative -->
+```lua
+mod.content.trainers:patch("FALKNER", { battleTheme = "Music_LegendTheme" })
+```
+
+Do not confuse it with `encounterMusic`, which is Gold's own key for the
+short jingle that plays while the trainer walks up
+(`data/trainers/encounter_music.asm`); the battle theme replaces it a
+moment later. Both can be set, and they do not collide.
+
+Checkpoint: the wild encounter and that trainer's fight play your track;
+every other battle keeps the vanilla kind default.

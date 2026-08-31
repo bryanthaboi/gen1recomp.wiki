@@ -92,7 +92,16 @@ may rewrite `species`, `level`, and `nickname` before the mon is built.
 | `world.block_replaced` | `{ mapId, bx, by, block }` | `src/world/OverworldController.lua` |
 | `world.object_toggled` | `{ mapId, objName, visible }` | `src/world/WorldAPI.lua` |
 | `world.tod_changed` | `{ tod, previous, mapId }` | `src/world/OverworldController.lua` (`timeOfDay` — when `world.tod` returns a new period) |
-| `flag.changed` | `{ name, value }` | `src/script/Flags.lua` (set and clear) |
+| `flag.changed` | `{ name, value }` | `src/script/Flags.lua` (set and clear); Gold's numeric `wEventFlags` bits from `src/world/gen2/Events.lua` |
+
+`flag.changed` fires only on a real transition -- setting a flag that is
+already set is silent -- and covers the story beats the overworld writes
+itself as well as the ones scripts set: a card-key door opening, a defeated
+trainer's event, a victory item or reward (and the rewards it deactivates),
+the Route 22 and Route 23 gate guards, a Seafoam boulder dropped in a hole,
+and a battle started by walking into a trainer's line of sight. `name` is
+the pokered `EVENT_*` constant on Gen 1 and the numeric `wEventFlags` bit on
+Gold, which is why a listener that wants both writes two arms.
 
 `npcId` on `world.npc_spawned` and `world.boulder_moved`, `ev.npc.id` on
 `world.trainer_engaged`, and `ev.target.id` on a `world.interacted` whose

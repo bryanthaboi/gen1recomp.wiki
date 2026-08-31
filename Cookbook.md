@@ -61,6 +61,8 @@ thing. Each recipe links the concept page that explains its mechanism.
 | R52 | One-button field actions | `mod.world:availableFieldActions` | [World and Scripting](Cookbook-World-And-Scripting) |
 | R53 | Gen-2-style battle QoL toggles | `battle.caught_marker_visible` + grid navigation | [Battle and Mechanics](Cookbook-Battle-And-Mechanics) |
 | R54 | React to real-world steps | `mod.steps` (`steps` permission) | [UI and Infrastructure](Cookbook-UI-And-Infrastructure) |
+| R55 | Species / trainer battle theme | `pokemon:patch` + `trainers:patch(battleTheme)` | [Audio](Cookbook-Audio) |
+| R56 | Trainer palette and per-party names | `trainers:patch(palette, partyNames)` | [Battle and Mechanics](Cookbook-Battle-And-Mechanics) |
 
 No recipe reaches the total-conversion tier — that is a guided rung
 ([Tutorial 12](Tutorial-12-Mini-Total-Conversion)), not a copy-paste

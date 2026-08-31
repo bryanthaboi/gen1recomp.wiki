@@ -272,3 +272,52 @@ Checkpoint: a wild encounter with an owned species shows the Ball marker
 by the name; LEFT/RIGHT hop columns in the move list and the in-battle
 party menu. All three are Gen 1 call sites only for now
 ([Reference: Hooks](Reference-Hooks#gen-1-only-hooks)).
+
+## R56 — Color a trainer portrait, and give one party a real name
+
+Gen 1 trainers are a class and nothing else: one portrait, one palette
+picked by the battle intro (the hardware's `MEWMON` row), and one name for
+every party the class fights. Two record fields lift both limits.
+
+**A palette of your own.** `trainers.palette` takes a `palettes` id, the
+same per-record override species already carry, and wins over both
+`paletteSource` and the `MEWMON` fallback:
+
+<!-- snippet: run -->
+```lua
+mod.content.palettes:register("BELTPAL",
+  { {255,255,255}, {200,120,60}, {90,60,30}, {0,0,0} })
+
+mod.content.trainers:patch("OPP_BLACKBELT", {
+  palette = "BELTPAL",
+  trueColor = false,  -- keep the 4-shade remap; true skips it entirely
+})
+```
+
+A full-color portrait wants `trueColor = true` and no palette at all —
+that flag skips the GBC/SGB quantize and draws the PNG as authored.
+
+**A name per party.** `trainers.partyNames` maps a party index to a
+personal name, the `[class] [name]` split Gen 2 has and Gen 1 does not.
+Sparse is fine — an index with no entry keeps the bare class name:
+
+<!-- snippet: run -->
+```lua
+mod.content.trainers:patch("OPP_BLACKBELT", {
+  partyNames = { [1] = "TAKESHI", [3] = "YOSHI" },
+})
+```
+
+Party 1 now introduces itself as `BLACKBELT TAKESHI` and carries that
+name through every battle line — the intro, the switch-in, the defeat.
+Party 2 is still plain `BLACKBELT`. The composed name is built per
+battle, so the class record itself is never rewritten; `className` and
+`personalName` stay separately readable on the battle's trainer table for
+anything that wants the halves.
+
+Gold needs neither field: its trainer classes already carry one record per
+named trainer, and its palettes are patched through the `trainers` context
+of the `palettes` registry.
+
+Checkpoint: the class fights in your colors, and its first party is
+introduced by name.

@@ -142,7 +142,7 @@ game. Implementation: `src/world/WorldAPI.lua`.
 | `mod.world:current` | `() -> { mapId, x, y, facing }` | the player's position |
 | `mod.world:warpTo` | `(mapId, x, y, facing, opts)` | scripted warp; `opts.arrive = "fly" \| "teleport"` picks the arrival FX |
 | `mod.world:toggleObject` | `(mapId, objName, visible)` | persisted; emits `world.object_toggled` |
-| `mod.world:setFlag` / `getFlag` | `(name, value)` / `(name) -> bool` | the shared story-flag namespace |
+| `mod.world:setFlag` / `getFlag` | `(name, value)` / `(name) -> bool` | the shared story-flag namespace; a real change emits `flag.changed` |
 | `mod.world:replaceBlock` | `(bx, by, block)` | current map, block grid |
 | `mod.world:spawnNpc` | `(mapId, objDef) -> npcId` | runtime NPC, same shape as `maps[].objects`; returns the object id, allocated at spawn time; not serialized — respawn on `map.entered` |
 | `mod.world:removeNpc` | `(npcId)` | the id `spawnNpc` returned; refuses a mapped object and another mod's |
