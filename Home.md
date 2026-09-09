@@ -1,6 +1,6 @@
-# Pokemon Gen 1 Recomp Wiki
+# Gen1Recomp Wiki
 
-Welcome! This project lets you play Pokemon on a computer and change parts
+Welcome! This project lets you play Gen 1 & 2 Poke on a computer and change parts
 of the game with **mods**: small add-ons that change things such as dialogue,
 art, music, or battle rules. You can use someone else's mod or make your own.
 
