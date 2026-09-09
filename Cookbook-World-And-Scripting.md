@@ -1,9 +1,32 @@
 # Cookbook — world and scripting
 
+Scripts are lists of commands; callbacks are Lua functions. A map has several coordinate units, explained in Tutorial07.
+
+**Setup:** a working mod from [Getting Started](Getting-Started). Examples
+target **Red/local single-player** unless a recipe explicitly says otherwise.
+Use [Modding Basics](Modding-Basics) for syntax and [Glossary](Glossary) for
+unfamiliar terms. Save and restart after content edits. A validation pass and
+an in-game checkpoint are different checks.
+
+**Where code goes:** insert Lua fragments inside your existing
+`return function(mod) ... end` in `main.lua`. A complete-file label or named
+other file overrides that default. Do not paste a second entry function
+inside the first. Read the recipe's requirements before copying its code.
+For output, use [Read log output](Troubleshooting#read-log-output); for IDs,
+use [Find internal IDs](Troubleshooting#find-internal-ids).
+
 Command vocabulary: [Reference: Script Commands](Reference-Commands);
 worked paths: [Tutorials 06–08](Tutorial-06-NPC-And-Dialogue).
 
+<a id="r20"></a>
+
 ## R20 — Add a script command
+
+**Scripting. Before you paste:** After registering the command, call `{ "mod_reward", 500 }` from a talk script in the same mod. Registering the command alone does not give money.
+
+[Complete walkthrough / required concept](Tutorial-06-NPC-And-Dialogue).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -17,7 +40,15 @@ is `fn(ctx, ...)` — `ctx.save`, `ctx.overworld`, `ctx.game` are the
 surface; return a label string to jump. The `script.command` hook sees
 every dispatched row if you need to intercept instead.
 
+<a id="r21"></a>
+
 ## R21 — Add a text token
+
+**Functions + text. Before you paste:** After registering the token, put `{CLOCK}` in a text entry you can read. A token substitutes a value into a message.
+
+[Complete walkthrough / required concept](Tutorial-06-NPC-And-Dialogue).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -31,7 +62,15 @@ Checkpoint: `{CLOCK}` in any text renders the value. Grammar is
 (`src/script/Tokens.lua`); nil drops the token, a thrown error is logged
 and drops it.
 
+<a id="r22"></a>
+
 ## R22 — Add a talk script to an NPC
+
+**Scripting. Before you paste:** A Red save in Pallet Town. Talk to the existing girl after restarting; the internal TEXT name identifies her conversation.
+
+[Complete walkthrough / required concept](Tutorial-06-NPC-And-Dialogue).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -49,7 +88,15 @@ Checkpoint: the Pallet Town girl says your line; every other TEXT
 constant on the map is untouched. Per TEXT constant the
 highest-precedence contribution wins; `false` suppresses lower ones.
 
+<a id="r23"></a>
+
 ## R23 — Spawn a new NPC on a map
+
+**Events. Before you paste:** An NPC is a non-player character. The map-entry callback creates this one while the game runs. Leave and re-enter Pallet Town to trigger it.
+
+[Complete walkthrough / required concept](Tutorial-06-NPC-And-Dialogue).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -64,14 +111,22 @@ end)
 ```
 
 Checkpoint: the NPC appears and wanders on every visit. Runtime objects
-are not serialized — re-spawn on `map.entered`. For a permanent NPC,
+are not written into the save — re-spawn on `map.entered`. For a permanent NPC,
 patch the map record's `objects` with `__append` instead
 ([Tutorial 06](Tutorial-06-NPC-And-Dialogue)). `spawnNpc` returns the
 object id it allocated, which is good for the rest of the session and
 never as a save key
 ([Map objects and object ids](Concepts-Data-Model#map-objects-and-object-ids)).
 
+<a id="r24"></a>
+
 ## R24 — Add an onStep trigger
+
+**Callbacks. Before you paste:** Know the map's player-cell coordinates. This writes a log when the player steps onto cell (10,10); use the log instructions linked above.
+
+[Complete walkthrough / required concept](Tutorial-07-New-Map).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -86,10 +141,18 @@ mod.content.map_scripts:register("PALLET_TOWN", {
 ```
 
 Checkpoint: stepping on (10,10) logs; the map's own `onStep` still runs.
-Contributions chain first-truthy-return-consumes
-(`src/script/MapScripts.lua`).
+Returning `true` stops the later step handlers. This example only logs,
+so the map's next handler can still run (`src/script/MapScripts.lua`).
+
+<a id="r25"></a>
 
 ## R25 — Add a new map + connection
+
+**Map authoring. Before you paste:** A Red map uses blocks for its width/height; the player moves in smaller cells. Use Tutorial07's grid and checked starting scene before adapting this small map.
+
+[Complete walkthrough / required concept](Tutorial-07-New-Map).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -111,7 +174,15 @@ Checkpoint: walking off Pallet Town's east edge enters MODROUTE and
 back. Both directions are needed; `blocks` must count
 `width * height`. Full treatment: [Tutorial 07](Tutorial-07-New-Map).
 
+<a id="r40"></a>
+
 ## R40 — Running shoes
+
+**Hooks. Before you paste:** On foot, hold the mapped B button. The hook receives frames per step: a smaller number makes a step finish sooner.
+
+[Complete walkthrough / required concept](Concepts-Events-And-Hooks).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -127,7 +198,15 @@ end)
 Checkpoint: hold B on foot to move at bike cadence; the bicycle itself
 is unchanged. `ctx.surfing` is also available if you want surf dash.
 
+<a id="r41"></a>
+
 ## R41 — Day / night palette
+
+**Hooks + palettes. Before you paste:** Use a map whose selected palette is ROUTE. This demo alternates after 512 steps; it does not follow the real-world clock.
+
+[Complete walkthrough / required concept](Guide-Art-Pipeline).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -155,10 +234,18 @@ Checkpoint: after enough steps the overworld palette flips and
 `render.zones` or a `render_pipelines` `present` pass
 ([Rendering pipelines](https://github.com/bryanthaboi/pokemon-gen1-recomp-project/blob/main/docs/modding.md)).
 
+<a id="r42"></a>
+
 ## R42 — Slower / faster warp fades
+
+**Basic Lua. Before you paste:** Use a door warp to see the longer fade. `frames` is a duration in game frames; a larger number lasts longer.
+
+[Complete walkthrough / required concept](Concepts-Registries).
 
 Warp fades already live in the `transitions` registry (`warp_fade`,
 `white_flash`). Retiming them is a patch, not a new hook:
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -168,10 +255,18 @@ mod.content.transitions:patch("warp_fade", { frames = 30 })  -- slower
 Checkpoint: door warps linger longer. Battle wipe styles use the same
 registry via `transition.style`.
 
+<a id="r51"></a>
+
 ## R51 — Make an ordinary NPC battleable
+
+**Advanced scripting. Before you paste:** Choose one of the two routes below. The existing-NPC route also needs the trainer record from the first code block, but not its new-map-object patch.
+
+[Complete walkthrough / required concept](Tutorial-06-NPC-And-Dialogue).
 
 A new object that *is* a trainer takes the vanilla path — two data
 records, no hooks:
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -209,6 +304,8 @@ is a replace-wholesale list, so no patch edits one entry in place — drive
 the fight from that NPC's talk script instead, which composes with other
 mods and is already per-NPC, because vanilla TEXT constants are:
 
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
+
 <!-- snippet: run -->
 ```lua
 mod.commands:register("mod_check_beaten", function(ctx)
@@ -245,13 +342,21 @@ stack: a talk script wins over every other branch in
 `OverworldState:talkTo`, including the trainer branch, and an object
 carrying one is skipped by `checkTrainerSight`. Pick one per object.
 
+<a id="r52"></a>
+
 ## R52 - One-button field actions
+
+**Hooks + world API. Before you paste:** Use the mapped SELECT action near appropriate terrain with the required item/move/badge. If no action is available, nothing happens.
+
+[Complete walkthrough / required concept](Reference-Mod-Object).
 
 `mod.world:availableFieldActions()` lists the field items and moves that
 can start at the player's current position, already filtered by item,
 move, badge, terrain and engine state; `useFieldAction` runs one through
 the active game's own field-item path. No generation-specific bike,
 collision or fishing logic in the mod:
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua

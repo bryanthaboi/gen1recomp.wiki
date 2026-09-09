@@ -1,0 +1,10 @@
+{
+  "id": "cookbook_berry",
+  "name": "Cookbook Berry",
+  "version": "1.0.0",
+  "entry": "main.lua",
+  "api": 2,
+  "games": [
+    "red"
+  ]
+}

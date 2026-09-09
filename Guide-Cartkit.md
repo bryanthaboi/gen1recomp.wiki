@@ -11,6 +11,29 @@ python3 tools/cartkit.py <subcommand> [args]
 
 Global flags: `--repo PATH` (repo root override), `--json`, `--quiet`.
 
+## First cart workflow
+
+Run this from the engine repository root, or pass `--repo /path/to/engine`
+when the cart lives in a separate repository. A **pin** names one exact
+published mod release; a **cart** is the bundle that records those pins.
+
+```sh
+python3 tools/cartkit.py scaffold my_cart --base red --author "Your Name"
+python3 tools/cartkit.py pin my_cart owner/example-mod@1.2.3
+python3 tools/cartkit.py validate my_cart --online
+python3 tools/cartkit.py pack my_cart -o my_cart-1.0.0.g1rcart
+```
+
+Scaffold creates the cart source files and a placeholder pin. `pin` replaces
+that placeholder and records the published release hash. Online validation
+checks the remote release; packaging writes the `.g1rcart` file. If validation
+fails, fix the named field or pin and rerun it. If an existing workflow or
+label would be overwritten, stop and inspect it before using `--force`.
+
+The cart repo is the directory containing `cart.json`, `label.png`, and
+`README.md`. It is separate from the engine’s `mods/` directory when you use
+`--into` or a path outside the engine checkout.
+
 A cart repo holds `cart.json`, `label.png`, a `README.md`, a
 `CHANGELOG.md` and a release workflow. The built `.g1rcart` is an output,
 not a source file -- see [Custom Carts](Guide-Custom-Carts) for what that
@@ -138,3 +161,11 @@ python3 tools/cartkit.py pack my_cart
 Then push the repo, let the workflow cut the release, and add an entry
 under `carts/` in the [mod index](Guide-Publishing). The index entry's
 `repo` names the cart's repo, not the repo of a mod it pins.
+
+## Check and recover
+
+The first workflow should finish with a `.g1rcart` file in the cart directory;
+`validate` should report no CK findings before `pack` is used. If a pin or
+online check fails, fix the named pin in `cart.json` and rerun `validate`; if
+scaffold or a workflow would overwrite an existing file, stop and inspect it
+instead of adding `--force`.

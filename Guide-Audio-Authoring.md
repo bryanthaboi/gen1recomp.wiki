@@ -1,10 +1,52 @@
 # Audio authoring
 
+## First workflow: one file-backed song
+
+This route is for a musician who wants to hear a song in a map before learning
+the chip-program API. Start with an existing mod scaffold and a WAV or Ogg
+Vorbis file supported by the project's LÖVE desktop build. The WAV in the
+finished [Tutorial 09 example](Tutorial-09-Custom-Music) is the repository's
+known-good starting sample. The engine passes the path to
+`love.audio.newSource`, so use that sample first when diagnosing a format
+problem; try another file only after the baseline works.
+
+The bundled sample is `examples/tutorial-09/finished/assets/town.wav`; when
+copying it into a new mod, place it at `mods/my_mod/assets/town.wav`.
+
+Keep the complete manifest at `mods/my_mod/manifest.json`, the entry file at
+`mods/my_mod/main.lua`, and the audio at `mods/my_mod/assets/`; see the
+[manifest reference](Reference-Manifest) for the required fields.
+
+From the engine repository root, place the file at
+`mods/my_mod/assets/town.wav` and use this complete `main.lua`:
+
+**Example status: runnable complete file; edit the marked id, map, and asset path.**
+<!-- snippet: run -->
+```lua
+return function(mod)
+  mod.content.music:register("Music_ModTown", {
+    file = mod.assets:path("assets/town.wav"),
+  })
+  mod.content.map_songs:override("PALLET_TOWN", "Music_ModTown")
+end
+```
+
+Replace `PALLET_TOWN` with the map id you intend to test. Enable the mod,
+enter that map, and listen for the new cue. If the old song remains, check
+the mod is enabled for the selected game and that the map id and file path
+match; read the manager error feed before changing the song definition. A
+successful run keeps the game running and plays the replacement cue. If it
+does not, restore the original map-song entry, disable the mod, and restart
+before trying one change at a time.
+
+`modkit bounce` is a separate chip-authoring tool. It renders chip-program
+songs to WAV; it does not preview a file-backed song or prove that a map cue
+is wired correctly.
+
 Songs, sound effects, and cries are data. Every def is shape-dispatched
-*per record* (`src/core/Music.lua`, `src/core/Sound.lua`), so one
-file-backed song, one authored chiptune, and the whole vanilla chip
-soundtrack coexist in a single dataset — there is no global "audio mode"
-to flip and no way for one def to brick the rest.
+*per record* (`src/core/Music.lua`, `src/core/Sound.lua`), so file-backed
+songs, authored chiptunes, and the vanilla chip soundtrack can coexist in one
+dataset. There is no global audio mode to select.
 
 ## The four registries
 
@@ -20,6 +62,7 @@ but is deprecated in favor of these.)
 
 ## Song def shapes
 
+**Example status: outline; compare the three supported record shapes here.**
 <!-- snippet: illustrative -->
 ```lua
 -- rom chip reference (what the importer writes)
@@ -40,6 +83,7 @@ plays on.
 
 ## SFX and cries
 
+**Example status: outline; adapt the ids and asset paths for your mod.**
 <!-- snippet: illustrative -->
 ```lua
 mod.content.sfx:register("SFX_MOD_CHIME", { file = mod.assets:path("assets/chime.ogg") })
@@ -56,6 +100,7 @@ derivation borrowing another cry's header, a raw
 `src.audio.ChipAsm` (a supported require) assembles note-event Lua
 tables into the same channel bytecode the ROM's own songs run on:
 
+**Example status: runnable insertion; place this ChipAsm registration in `main.lua`.**
 <!-- snippet: run -->
 ```lua
 local ChipAsm = require("src.audio.ChipAsm")
@@ -99,6 +144,7 @@ python3 tools/modkit.py bounce Music_ModSong --seconds 30
 
 ## Retargeting and the hook
 
+**Example status: runnable insertion; place this map/hook code in `main.lua`.**
 <!-- snippet: run -->
 ```lua
 mod.content.map_songs:override("PALLET_TOWN", "Music_ModSong")
@@ -118,3 +164,10 @@ through `music.select` (`ctx.reason`: `"map"`, `"battle"`, `"victory"`,
 `sound.played` announce what actually played.
 
 Worked path: [Tutorial 09](Tutorial-09-Custom-Music).
+
+## Check and recover
+
+The first successful checkpoint is the replacement cue playing in the chosen
+map while the game remains running. If it does not, restore the original map
+song entry, disable the mod, and restart with the known-good Tutorial 09 WAV
+before changing the path or registry id.

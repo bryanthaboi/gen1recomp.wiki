@@ -11,6 +11,28 @@ A wrapper's contract: call `next(...)` at most once, return the same shape
 the vanilla function returns. `next()` with no arguments forwards the
 current arguments unchanged.
 
+## Find a hook by task
+
+| You want to change | Look in |
+|---|---|
+| Battle math, catches, trainer parties, or sprites | [Battle](#battle) |
+| Encounters, evolution, or field-move eligibility | [Progression and encounters](#progression-and-encounters) |
+| Movement, warps, palette, or time of day | [World](#world) |
+| Music, rendering, or an overlay | [Presentation and audio](#presentation-and-audio) |
+| Scripts, save flow, menus, or cart link fingerprints | [Scripts, saves, UI, link](#scripts-saves-ui-link) |
+| Gold-only mechanics | [Gen 2 (Gold) hooks](#gen-2-gold-hooks) |
+
+**Where code goes:** call `mod.hooks:wrap` in your mod entry file. **Status:**
+each hook table is the exact contract. For an ordinary value-returning hook,
+call `next`, keep its result, and return that result unless you intentionally
+change it. This is not a universal rule: use the documented contract for each
+hook, especially `trainer.before_battle`, draw-only hooks, and hooks whose
+return is “nothing.”
+
+In a signature such as `ctx = { battle, move }`, `ctx` is a table with those
+named fields. Multiple names in a Returns cell mean the wrapper returns those
+values in that order. `A | B` means either form is accepted.
+
 **Almost every hook on this page fires on Gold as well as on Red, Blue and
 Yellow.** The exceptions are called out where they appear:
 `trainer.before_battle`, `battle.menu_auxiliary`,
@@ -295,7 +317,7 @@ end)
 | `ui.list_menu` | `opts, ctx = { game, title, kind, itemCount }` | opts table (`wrap`, `pageJump`, `keyRepeat`, `repeatDelay`, `repeatRate`) | `src/ui/ListMenu.lua` (`new` — bag uses `kind = "bag"`) |
 | `ui.naming.grid` | `grid, ctx = { lower, title, maxLen, game }` | letter-grid rows (keep an `"ED"` cell and a case-switch row) | `src/ui/NamingScreen.lua` |
 | `intro.oak_speech.build` | `steps, speech` | the steps list | `src/ui/OakSpeech.lua` (`buildSteps`) |
-| `link.fingerprint` | `data, mods` | the digest string | `src/link/Fingerprint.lua` (`compute`) |
+| `link.fingerprint` | `data, mods` | the digest string | `src/link/Fingerprint.lua` (`compute`; low-level cart protocol, not loose-mod approval) |
 
 The four `ui.*` list hooks and `intro.oak_speech.build` type-check the
 result: return anything but a table and the vanilla list is kept with a

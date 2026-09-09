@@ -4,6 +4,28 @@ Every mod is a directory under `mods/` with a `manifest.json` beside its
 entry file. Manifest v2 is a superset of v1: a manifest written for the
 first API still validates unchanged.
 
+## Smallest complete manifest
+
+**Where it goes:** save this as `manifest.json` in your mod folder, beside the
+Lua file named by `entry`. **Status:** this is a complete starting file for a
+new API 2 mod; add fields only when your mod needs their behavior.
+
+```json
+{
+  "id": "my_first_mod",
+  "name": "My First Mod",
+  "version": "1.0.0",
+  "entry": "main.lua",
+  "api": 2
+}
+```
+
+`id` is the internal name other mods and your save namespace use. `name` is
+what players see. `version` identifies this release, and `entry` is the Lua
+file the loader runs. JSON uses double quotes, and a comma separates one field
+from the next. See [Modding Basics](Modding-Basics) for a complete folder
+example.
+
 ## Fields
 
 | Field | Type | Default | Meaning |
@@ -26,7 +48,7 @@ first API still validates unchanged.
 | `github` | string | none | `"owner/repo"` or a `github.com` URL; enables launcher auto-update and Other versions |
 | `experimental` | boolean | `false` | when true, the mod stays off until the player enables it (with a confirm dialog) |
 | `profile` | string | `"content"` | `content`, `overhaul` or `total_conversion` |
-| `affects_link` | boolean | `true` unless `profile` is `content` | whether the mod is expected to move the link fingerprint |
+| `affects_link` | boolean | `true` unless `profile` is `content` | low-level cart fingerprint metadata; never permission for freely enabled loose-mod link play |
 | `permissions` | array | `[]` | `network`, `filesystem`, `engine_internals`, `steps`, `background` |
 | `required_imports` | array | `[]` | user-supplied files the mod needs; the mod does not load while one is missing ([details below](#required-user-supplied-files)) |
 | `optional_imports` | array | `[]` | user-supplied files that unlock optional functionality; same flow, never block loading |
@@ -38,6 +60,15 @@ first API still validates unchanged.
 `requires mod API <n>; this engine provides <m>`. An unknown `profile` or
 `permission` is a load error at `api = 2` and an attributed warning at
 `api = 1`, where it falls back to `content` and to no permission.
+
+### Player link rule
+
+Link setup belongs in the launcher. Select a vanilla cart or a **sealed custom
+cart**; the latter runs its pinned mod set and is the supported modded route.
+Freely enabled loose mods, including cosmetic and translation mods, are not a
+supported player link setup. `affects_link` remains in the manifest because
+low-level cart fingerprint code reads it; it is not a compatibility opt-in for
+loose mods.
 
 ## Version ranges
 
@@ -164,7 +195,7 @@ sandbox's fixed rules.
 
 | Permission | Covers |
 |---|---|
-| `network` | link play, `require("socket")`, and `mod.fetch` (background HTTP); without it those calls refuse and name the permission |
+| `network` | low-level cart/link APIs, `require("socket")`, and `mod.fetch` (background HTTP); it does not make an arbitrary enabled mod set eligible for launcher link play |
 | `steps` | `mod.steps`, the native real-world step bridge on iOS/Android; without it `available()` answers `false` and `sync`/`poll` raise |
 | `background` | `mod.job`, background compute on an engine-owned worker |
 | `filesystem` | legacy disclosure; there is no raw filesystem grant, because `mod.storage` and the asset-transform root cover every legitimate write |

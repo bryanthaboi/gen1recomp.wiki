@@ -1,17 +1,36 @@
 # Events and hooks
 
-Two buses, two contracts. **Events notify**: past-tense names
-(`battle.started`, `pokemon.caught`), one payload table, listeners observe
-and may mutate only documented fields. **Hooks intercept**: noun names
-(`battle.damage`, `music.select`), middleware over the vanilla function,
-each link may rewrite arguments or results. Nothing hands mods a way to
-bypass engine invariants — observed, then intercepted, never bypassed.
+Two buses, two contracts. A **callback** is a function the game calls later.
+An **event** gives its callback a payload table that describes something that
+already happened; a **hook** lets its callback participate while the engine is
+deciding a result.
+
+**Events notify**: past-tense names (`battle.started`, `pokemon.caught`), one
+payload table, listeners observe and may mutate only documented fields.
+**Hooks intercept**: noun names (`battle.damage`, `music.select`), middleware
+over the vanilla function, each link may rewrite arguments or results. Nothing
+hands mods a way to bypass engine invariants — observed, then intercepted,
+never bypassed.
 
 The complete catalogs, with payloads and emit/call sites read from the
 engine source, are [Reference: Events](Reference-Events) and
 [Reference: Hooks](Reference-Hooks).
 
 ## Events
+
+**Code placement:** subscribe in your mod entry file. **Status:** this is a
+complete read-only listener; it records information but does not alter play.
+
+<!-- snippet: run -->
+```lua
+mod.events:on("map.entered", function(ev)
+  mod.log:info("Entered %s", ev.mapId)
+end)
+```
+
+Here `ev` is the event payload: a Lua table whose named fields are listed in
+[Reference: Events](Reference-Events). Read a payload unless that catalog marks
+the event mutable.
 
 <!-- snippet: illustrative -->
 ```lua
@@ -39,6 +58,20 @@ mod.events:emit("mod.my_mod_id.season_changed", { season = "winter" })
 ```
 
 ## Hooks
+
+For an ordinary hook that returns a value, the usual path is:
+
+```text
+engine asks for a result -> your wrapper -> next(...) -> vanilla code
+                                  <- result <-
+                            return result to the engine
+```
+
+Call `next` and preserve its result unless the hook's own contract says you
+are changing it. This is a useful default, not a universal rule:
+`trainer.before_battle` deliberately supplies a `continue` function instead
+of an ordinary result path. Read the named hook's entry in
+[Reference: Hooks](Reference-Hooks) before writing a wrapper.
 
 <!-- snippet: illustrative -->
 ```lua

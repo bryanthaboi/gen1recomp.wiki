@@ -1,0 +1,12 @@
+{
+  "id": "tutorial_12",
+  "name": "Tutorial 12 Cove",
+  "version": "1.0.0",
+  "entry": "main.lua",
+  "api": 2,
+  "profile": "total_conversion",
+  "priority": 900,
+  "games": [
+    "red"
+  ]
+}

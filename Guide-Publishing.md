@@ -3,13 +3,42 @@
 The path from a working `mods/<id>/` directory to something other people
 can install, and the rules that bind it.
 
+## First release: local package
+
+This route is for a mod author with a working mod. Run it from the engine
+repository root, the directory containing `tools/modkit.py`, and replace
+`my_mod` with the directory or id of your mod.
+
+```sh
+python3 tools/modkit.py validate my_mod --strict
+python3 tools/modkit.py lint my_mod
+python3 tools/modkit.py pack my_mod -o my_mod-1.0.0.modpkg
+```
+
+Check the named file and line for each finding, repair it, and rerun the
+failed command. A package is ready for a local player when the commands pass
+and its archive contains the mod files at the archive root. Test that result
+from a clean mods folder before sharing it.
+
+## Player install
+
+Give the player the `.modpkg` or release `.zip`, the game it targets, and any
+required import files. The player places the package contents under the
+engine’s `mods/` folder, starts the launcher, selects the intended game, and
+enables the mod for that game. A required import is supplied through the
+launcher’s import control; it must not be bundled inside the archive. Link
+play uses the launcher’s approved vanilla/custom-cart flow; an ordinary mod
+package is not a link cart.
+
 ## The checklist
 
 1. **Manifest hygiene.** A real `version` (semver, so dependents can
    range-check you), a `description` the manager can show, an honest
-   `profile`, `game_version` pinned only if you rely on something
-   version-specific, `affects_link` stated when the profile default is
-   wrong ([Link Compatibility](Guide-Link-Compatibility)). Set
+   `profile`, and `game_version` pinned only if you rely on something
+   version-specific. If the release is intended for link play, include it in
+   a sealed custom cart and follow
+   [Link Compatibility](Guide-Link-Compatibility); manifest link fields are
+   author metadata, not a player permission switch. Set
    `github` to `owner/repo` if you want launcher Update / Versions.
    Mark unfinished work `experimental` so it stays off until the player
    confirms enable ([Manifest](Reference-Manifest)). State `games`
@@ -116,3 +145,11 @@ popular mods (merge-order surprises), disable mid-save (your content
 quarantines and reclaims cleanly), and load a save from your previous
 version (migrations fire). A mod that fails politely — attributed errors,
 no crashes, clean rollback — is one the manager can help users live with.
+
+## Check and recover
+
+The local release checkpoint is a package that passes strict validation and
+lint, installs from a clean `mods/` folder, and reaches the expected in-game
+change. If installation or loading fails, remove only the new package, read
+the manager's attributed error, repair the named file, and rebuild before
+sharing another archive.

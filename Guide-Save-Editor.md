@@ -2,9 +2,48 @@
 
 A built-in editor for party, boxes, items, event flags, map location,
 and Pokedex flags, no play-through required. It ships inside every build
-and edits Red, Blue, Yellow, and Gold saves: a generation adapter
-(`tools/save-editor/Gen.lua`) routes every read and write, so a Gold
-edit lands in Gold's save shape rather than the Gen 1 fields.
+and edits Red, Blue, Yellow, Gold, Silver, and Crystal saves: a generation
+adapter (`tools/save-editor/Gen.lua`) routes every read and write, so a Gen 2
+edit lands in that game's save shape rather than the Gen 1 fields. The detailed
+Gen 2 examples below use Gold terminology; confirm the selected game tab when
+working with Silver or Crystal.
+
+## Quick safe edit
+
+Use the launcher route if you are a player. It keeps the selected game and
+save slot together:
+
+1. Open a **SAVE SLOT** row that contains your save and select **Edit**.
+2. Change one small value, such as an item quantity or party entry.
+3. Save from the editor, then select **Close** to return to the launcher.
+4. Open the same slot again and confirm the value is still present.
+
+Before making a larger change, confirm that the editor has created its
+timestamped `.bak-YYYYMMDD-HHMMSS` backup.
+
+## Restore an editor backup
+
+The editor writes the previous file beside the edited file before each save.
+To restore one:
+
+1. While the editor is still open, read and record the full save path shown in
+   its title bar. If the path is not visible, use **Open...** to identify the
+   file before closing anything.
+2. Close the editor and the game so the save is not being written. Open the
+   directory in your file manager. For a launcher slot, use the matching
+   version/slot path under the LÖVE save directory listed below.
+3. Copy the current save to a new name such as `slot1.lua.before-restore`.
+   Keep this copy until you have confirmed the restored file works.
+4. Find the timestamped backup made before the unwanted edit, for example
+   `slot1.lua.bak-20260909-143000`. Copy that backup and rename the copy to
+   the original save filename (`slot1.lua`). Keep the backup itself.
+5. Reopen the same slot in the launcher, or use **Open...** in the standalone
+   editor, and check the value you meant to recover.
+
+Copying the backup preserves the original files and works on macOS, Linux,
+and Windows using their normal file manager. If the backup name or save path
+is unclear, stop before replacing anything and use
+[Troubleshooting](Troubleshooting#save-recovery).
 
 ## Two ways in
 
@@ -12,7 +51,7 @@ edit lands in Gold's save shape rather than the Gen 1 fields.
 **Edit** control next to Delete. Edit suspends the launcher, mounts that
 game's cache, and opens that slot's file; **Close** hands the launcher
 back with the slot list re-read. This is the path most people use, and
-it works on every game tab, Gold included. Hopping between games is
+it works on the supported game tabs. Hopping between games is
 safe: Close unmounts the version's cache and evicts the loaded data and
 editor modules, so the next Edit (or Play) on the other game cannot see
 this one's species or item tables.
@@ -24,7 +63,7 @@ from the repo root:
 love . --editor
 # or
 POKEPORT_EDITOR=1 love .
-# edit Gold (or blue / yellow) instead of Red
+# select a Gen 2 game instead of Red when the save requires it
 POKEPORT_VERSION=gold love . --editor
 # open a specific save file (any path)
 love . --editor --save "/path/to/slot1.lua"

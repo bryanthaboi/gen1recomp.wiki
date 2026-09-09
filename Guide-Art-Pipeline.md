@@ -3,6 +3,31 @@
 The asset contract, the two ways a mod's art reaches the screen, and the
 legal posture that binds both.
 
+## First replacement: an original overworld sprite
+
+This route is for an artist who has a PNG editor and an existing mod folder.
+It uses an override, which is a file in your mod that takes the place of a
+same-named generated asset. No Lua is required for this first result.
+
+For the code route below, keep the complete manifest at
+`mods/my_mod/manifest.json` and the entry file at `mods/my_mod/main.lua`;
+use the [manifest reference](Reference-Manifest) for the required fields.
+
+1. Make an original six-frame walking sheet: 16×16 frames stacked vertically
+   in the order described in [the overworld sprite section](#overworld-character-sprites).
+2. Save it as `mods/my_mod/overrides/sprites/red.png`.
+3. Start the game with `my_mod` enabled and walk around. If the sprite does
+   not change, check the file name, dimensions, enabled game, and mod-manager
+   error feed; then see [Troubleshooting](Troubleshooting#find-the-error).
+4. From the engine repository root, run `python3 tools/modkit.py lint my_mod`
+   before sharing it. An original drawing may be shipped; a recolor made from
+   extracted vanilla pixels must use a transform instead.
+
+Here, **generated cache** means the imported assets the engine keeps for the
+player’s own ROM. An **override** is a same-path replacement supplied by the
+mod. A **transform** is a recipe that creates derived art on the player’s
+machine. Keep those paths separate when deciding what to distribute.
+
 ## The pixel contract
 
 The importer decodes all vanilla art to 4-shade grayscale PNGs
@@ -32,6 +57,23 @@ contract picks up map/battle palettes for free. Battle pics treat shade 0
 
 Original art ships in the mod and is referenced by path:
 
+For a registry change, the smallest complete `main.lua` is:
+
+**Example status: runnable snippet; placement is the `main.lua` file shown above.**
+<!-- snippet: run -->
+```lua
+return function(mod)
+  mod.content.pokemon:patch("MODMON", {
+    spriteFront = mod.assets:path("assets/front.png"),
+  })
+end
+```
+
+Replace `MODMON` with an existing species id and point `assets/front.png` at
+your own bundled file. Use the override workflow above when you are replacing
+an existing generated image without changing a registry record.
+
+**Example status: outline; adapt the id and path instead of pasting this fragment alone.**
 <!-- snippet: illustrative -->
 ```lua
 mod.content.pokemon:patch("MODMON", {
@@ -55,6 +97,7 @@ imported cache:
 "assets_transforms": "transforms.lua"
 ```
 
+**Example status: outline; this transform needs the surrounding manifest setup.**
 <!-- snippet: illustrative -->
 ```lua
 -- transforms.lua : sandboxed; return function(ctx)
@@ -153,6 +196,7 @@ in the field.
 field, `override` the whole record, or `register` a new id
 ([Registries](Concepts-Registries)):
 
+**Example status: outline; insert this registry patch in your mod entry file.**
 <!-- snippet: illustrative -->
 ```lua
 mod.content.sprites:patch("SPRITE_RED", {            -- reskin the player
@@ -195,6 +239,7 @@ own paths instead — a total conversion whose hero has nothing to do with
 the vanilla layout — patch
 [`field.playerPics`](Reference-Registries#field):
 
+**Example status: outline; insert this registry patch in your mod entry file.**
 <!-- snippet: illustrative -->
 ```lua
 mod.content.field:patch("playerPics", {
@@ -292,6 +337,7 @@ free, because the recolor runs off the *resolved* image. To
 hand-paint real color instead, set `trueColor = true` on the `tilesets`
 record — the one thing in a texture pack that needs Lua:
 
+**Example status: runnable insertion; place this patch in the mod entry file.**
 <!-- snippet: run -->
 ```lua
 mod.content.tilesets:patch("OVERWORLD", { trueColor = true })
@@ -326,3 +372,10 @@ disk. A sheet you drew is a shipped PNG. A sheet you made by opening the
 extracted one and recoloring it is derived, however much you changed —
 it ships as a recipe in `transforms.lua`, writing to the same
 cache-relative path, and the player's own cache supplies the pixels.
+
+## Check and recover
+
+After `modkit lint my_mod` succeeds, the expected result is no finding for the
+asset and a playable mod that still loads its generated cache. If the sprite
+or lint result is wrong, disable the mod and remove only the new override or
+transform output, then rerun lint before editing the image again.

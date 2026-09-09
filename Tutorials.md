@@ -1,26 +1,54 @@
-# The tutorial ladder
+# Tutorials
 
-Twelve rungs, dependency-ordered: each one builds a runnable mod, ends
-with a checkpoint you can verify in-game, and leans on the rungs before
-it. Start at 01 even if you only want the later material — the early
-rungs establish the manifest, validate, and enable/disable loop everything
-else assumes. Task-sized lookups live in the [cookbook](Cookbook).
+Start with [Tutorial 00](Tutorial-00-Your-First-Change) if you have never made
+a mod. It changes a nearby sign using two small text files. You do not need
+to learn all of Lua before trying it; [Modding Basics](Modding-Basics) explains
+the syntax as you need it, and the [Glossary](Glossary) explains unfamiliar words.
 
-| Rung | Page | You build | New ground |
+These lessons use **Red, local single-player**, with a practice save. Each
+lesson names its starting files, prints complete finished code, and links
+every required download. The lessons distinguish loading successfully from
+checking the visible or audible result. Use [Troubleshooting](Troubleshooting)
+when the MODS panel or a validation command reports an error.
+
+## Choose your next result
+
+| Lesson | You make | Difficulty | Read first |
 |---|---|---|---|
-| 01 | [Sprite and text tweak](Tutorial-01-Sprite-And-Text-Tweak) | a recolor + one dialogue line | asset transforms, `text:override` |
-| 02 | [Balance patch](Tutorial-02-Balance-Patch) | move/stat/party rebalance behind a toggle | `patch`, merge rules, `mod.options` |
-| 03 | [New species](Tutorial-03-New-Species) | a catchable dex entry | `pokemon:register`, icons, cries |
-| 04 | [New item and ball](Tutorial-04-New-Item) | a mart item + a custom ball | `items`, `balls`, mart shelves |
-| 05 | [New move](Tutorial-05-New-Move) | a move with a custom effect | `moves`, `move_effects`, the `ctx` facade |
-| 06 | [NPC and dialogue](Tutorial-06-NPC-And-Dialogue) | a branching conversation | map objects, `map_scripts` talk entries |
-| 07 | [New map](Tutorial-07-New-Map) | a connected route with encounters | `maps`, connections, `encounters` |
-| 08 | [Quest](Tutorial-08-Quest) | a multi-map fetch quest | script rows, flags, `mod.save`, migrations |
-| 09 | [Custom music](Tutorial-09-Custom-Music) | file songs + an authored chiptune | `music`, `map_songs`, ChipAsm, `music.select` |
-| 10 | [New mechanic](Tutorial-10-New-Mechanic) | a status, a type, a difficulty hook | `statuses`, `type_chart`, `battle.damage` |
-| 11 | [Custom UI screen](Tutorial-11-Custom-UI-Screen) | a quest log screen | `screens`, `ui.*` hooks, `mod.ui` |
-| 12 | [Mini total conversion](Tutorial-12-Mini-Total-Conversion) | the previous rungs as one shippable mod | `field.boot`, profiles, packaging |
+| [00 — First change](Tutorial-00-Your-First-Change) | Your words on the Pallet Town sign | First-time programmer | [Getting Started](Getting-Started) |
+| [01 — Sprite and text](Tutorial-01-Sprite-And-Text-Tweak) | Sign text and a Mew recolor | Beginner | Tutorial 00; Save Editor for the art preview |
+| [02 — Balance patch](Tutorial-02-Balance-Patch) | Move, species-stat, and trainer-party edits | Beginner | Tutorial 00; IDs in Modding Basics |
+| [03 — New species](Tutorial-03-New-Species) | Original Emberkit art and encounters | Intermediate | Tutorial 02 |
+| [04 — Item and ball](Tutorial-04-New-Item) | Two shop items and a capture attempt | Intermediate | Tutorial 02 |
+| [05 — Move](Tutorial-05-New-Move) | An attack Abra can learn | Intermediate | Tutorial 02; callbacks in Modding Basics |
+| [06 — NPC](Tutorial-06-NPC-And-Dialogue) | A character who greets you | Intermediate | Tutorial 00; tables and IDs |
+| [07 — Map](Tutorial-07-New-Map) | A connected route with encounters | Intermediate | Tutorial 06 finished files |
+| [08 — Quest](Tutorial-08-Quest) | A Nugget request with saved progress | Intermediate | Tutorial 07 finished files |
+| [09 — Music](Tutorial-09-Custom-Music) | Your audio file as a town theme | Intermediate | Tutorial 00 |
+| [10 — Mechanic](Tutorial-10-New-Mechanic) | A curse status and a test Pokémon | Advanced | Tutorials 05/06; Events and Hooks |
+| [11 — UI screen](Tutorial-11-Custom-UI-Screen) | A quest log sharing the quest's progress | Advanced | Tutorial 08 finished files; Events and Hooks |
+| [12 — Mini total conversion](Tutorial-12-Mini-Total-Conversion) | A starting world, original starter, and battle | Advanced | Tutorials 03/06/07 |
 
-Every rung ends the same way: disable the mod and confirm the game is
-vanilla again. That is the parity invariant, and it is the platform's
-core promise ([Lifecycle](Concepts-Lifecycle)).
+You can follow the numbered order or take a shorter route. An artist can go
+from 00 to 01, then 02/03; a musician can go from 00 to 09. For a story mod,
+follow 00 → 06 → 07 → 08 → 11, reading the callback explanation before 11.
+The [concept pages](Concepts-Lifecycle) explain why the APIs work as they do;
+the [cookbook](Cookbook) is for smaller changes once you know the setup.
+
+## How the files fit together
+
+Simple lessons are independent: turn off earlier examples while checking a
+new one. Tutorials **06, 07, 08, and 11** are successive snapshots of one
+mod, **tutorial_world**. Keep exactly one installed snapshot, replace its
+files as you progress, and keep the same mod ID and save slot. Each finished
+snapshot includes the previous lesson's required content; the linked start
+snapshot supplies the same starting files if you arrive directly.
+
+Tutorial 12 is independent again and includes its own original art. Test it
+with the earlier examples disabled and a new save slot. Keep each modded
+practice save with its matching files so you can return to it.
+
+Link Play is a separate launcher workflow using a vanilla cart or a **sealed
+custom cart**. Authored mods may be included in a sealed custom cart; freely
+enabling arbitrary loose mods is not a supported link mode. See
+[Link Play](Guide-Link-Play) for player setup.

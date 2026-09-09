@@ -1,102 +1,101 @@
 # Link compatibility
 
-How two connected games decide whether they can battle and trade, and
-how to keep a mod link-safe. Implementation: `src/link/Fingerprint.lua`,
-`src/link/Handshake.lua`.
+Link compatibility is selected and enforced by the launcher. This page is
+for mod and cart authors who need to prepare a linkable release. Players can
+follow [Link Play](Guide-Link-Play) without reading these implementation
+details.
 
-## The fingerprint
+## The launcher rule
 
-On entering link play, each side digests its **link surface**: the
-merged `pokemon`, `moves`, type chart, `statuses`, and `move_effects`
-records (over stable allowlisted fields), the link-relevant `constants`,
-any registered `link_fields`, and the `{ id, version }` of every mod
-whose `affects_link` is true. Identical surfaces produce identical
-digests — regardless of *how* mods produced them.
+Link play supports the approved cart choices shown by the launcher:
 
-The digest is generation-aware. A Gold dataset hashes a Gen 2 surface over
-Gold's own records: species carry `baseStats` with the split specials,
-`genderRatio` and `evolutions`; moves add `effectChance`; the type chart
-brings its FORESIGHT matchups; and the Gen 2 registries `statuses`,
-`move_effects`, `held_items` and `growth_rates` are hashed in place of their
-Gen 1 counterparts. The two surfaces can never collide, and the
-`link.fingerprint` hook keeps its `(data, mods)` shape on both.
+- a vanilla cart; or
+- a **sealed custom cart** prepared for link play.
 
-## The verdict
+Mods included in a sealed custom cart are part of that approved setup. Do not
+enable arbitrary loose mods alongside it. A custom cart is a named,
+version-pinned bundle whose contents the launcher can identify; it is not the
+same thing as turning on an installed mod from the ordinary mod list. If a
+player has enabled mods outside the selected cart, return to the launcher,
+choose the intended sealed cart, and retry with those loose mods disabled.
 
-| Verdict | When | Battle | Trade |
-|---|---|---|---|
-| `full` | fingerprints match | yes | yes |
-| `vanilla_peer` | old (v1) build on the far side, this side unmodified | yes | yes |
-| `engine_skew` | both v2 on the same major, different engine releases | no | yes, negotiated |
-| `subset` | both v2, fingerprints differ | no | strict-vanilla subset, negotiated |
-| `refused` | v1 peer that our mods would corrupt, an engine mismatch, or a peer running the other generation | no | no |
+The launcher is the source of the player-facing compatibility decision. It
+may refuse a session before a room opens when the two selected carts do not
+meet the current link policy. Read and share the exact refusal text when
+troubleshooting rather than guessing from a mod list.
 
-`engine_skew` exists because the fingerprint only covers the data and mod
-surface: battle logic moves between releases, so two honest vanilla installs
-one release apart would pair as `full` and then drift mid-battle. They trade;
-they do not battle until both sides run the same release.
+For a sealed custom cart, both sides must use the same cart identity and
+published contents. If the launcher reports **cart differs**, **cart version
+differs**, or **cart hash differs**, import the same sealed cart release on
+both machines. The selected cart must also target the game chosen in the
+wizard.
 
-The `subset` trade path admits only mons both sides rebuild identically
-— per-record digests agree species by species — so a modded game and a
-lightly-modded friend can still trade the vanilla 151 without risk. A
-mid-battle divergence (the last line of defense) raises `link.desync`
-with the failing component and ends the battle as a draw instead of
-letting the two screens drift apart. Never desync silently is the rule.
+## Preparing a custom cart
 
-## The manifest switch
+Use [Cartkit](Guide-Cartkit) to create the cart and pin its release inputs.
+Keep the cart's id and version stable for the release you ask two players to
+use. Test the finished `.g1rcart` by importing it into the launcher and
+starting link play with the cart selected. The launcher should identify the
+cart on both sides before either player starts the room.
 
-`affects_link` defaults by profile: `false` for `content`, `true` for
-`overhaul` and `total_conversion`. Set it explicitly when the default is
-wrong:
+Cart authors should document three things in the cart README:
 
-- A "content" mod that rebalances `moves` or adds species **does** move
-  battle outcomes — declare `"affects_link": true`.
-- An overhaul that only touches UI, music, and text can declare
-  `"affects_link": false` to keep vanilla-compatible link play.
+1. the exact cart version each player should import;
+2. whether the cart is intended for battle, trade, or both; and
+3. that the cart must remain sealed and loose mods must be disabled for link
+   play.
 
-Declare `false` while writing into a link-relevant registry (`pokemon`,
-`moves`, `type_chart`, `statuses`, `move_effects` —
-`src/mods/Manifest.lua` `LINK_REGISTRIES`) and the loader logs an
-attributed warning: your claim and your writes disagree.
+Do not tell players to copy a mod list by hand. If a mod is part of the
+approved sealed custom cart, pin it in the cart and publish the cart as a
+unit.
 
-## Keeping a content mod link-safe
+## What mod authors need to know
 
-- Prefer additions over changes: a new species you never trade does not
-  block the vanilla subset.
-- Keep battle-relevant records untouched if you want `vanilla_peer`
-  compat with unmodified builds.
-- Extra per-mon data that must survive a trade belongs in the
-  `link_fields` registry — `{ rev, pack?, unpack? }` per field, where
-  only `rev` enters the digest; bump it when the codec's meaning
-  changes.
-- Two peers must run the same ordering rules: `battle.turn_order` wraps
-  inside link battles too, so a mod that changes it must be installed on
-  both sides (the fingerprint enforces this when `affects_link` is
-  true).
-- On Gold, held-item attributes and growth curves are link surface too:
-  what LEFTOVERS heals rides on a traded mon, and a curve decides what
-  level a traded mon's experience buys. A write into `held_items` or
-  `growth_rates` marks the install link-modified the way the five
-  registries above always have, even though the loader's claim-vs-writes
-  warning currently checks only those five.
+An ordinary mod release is not a link permission. A content change may be
+perfectly safe in single-player and still be unsuitable for a linkable cart.
+If your work should be included in a custom cart, publish a versioned release
+with a clear README and test that cart through the launcher. Put the player
+instructions in the cart documentation; keep registry and hook details in
+their specialist guides.
 
-## Gold
+The `affects_link` manifest field and the internal fingerprint machinery are
+implementation details that must not be presented as a way for players to
+make loose mods linkable. Before documenting any author-facing decision table
+about that field, verify the current loader and launcher policy against the
+release being documented.
 
-Gold does not link yet: a Gold boot offers no LINK menu, and the trade and
-battle sessions are not built. What is built is the fence around them. Each
-hello carries a `generation` field (absent means 1, which every pre-Gold
-build is), and a cross-generation pairing is `refused` as
-`generation_mismatch` before any digest is compared. The cart's own answer
-to that cable was the Time Capsule's party conversion and its validators;
-until those exist, refusal is the honest verdict, named as the wrong game
-rather than an older version. The `link_fields` registry is likewise Gen 1
-only: on a Gold boot it has no home and a write is a reported drop.
+## Troubleshooting
+
+- If link play is unavailable, select the launcher’s approved vanilla or
+  sealed custom cart and disable all loose mods before retrying.
+- If the two sides disagree, compare the cart id, version, and seal state
+  shown by the launcher. Reimport the published sealed cart if either side
+  has a different file.
+- If a sealed custom cart cannot start, use **Install required mods** on its cart
+  page, then retry. Do not break the cart seal merely to make a link session
+  start; record the missing or mismatched pin and fix the cart installation.
+- If the launcher shows a refusal message, capture the exact text and the
+  selected carts. The message is more useful than a general claim that the
+  network or a loose mod is at fault.
 
 ## Observing link play
 
-Events: `link.connected` (`{ role, remote = { name, mode, mods,
-fingerprint } }`), `link.ended`, `link.desync`, `trade.completed`,
-`pokemon.received`. The `link.fingerprint` hook wraps digest computation
-itself — for tooling, not for lying to your peer.
+The launcher and room screen provide the player-visible state: **ONLINE** or
+**OFFLINE**, the selected cart, the room code, and the room status. Use the
+room’s **Copy** control to share the code. Events such as `link.connected`,
+`link.ended`, `trade.completed`, and `pokemon.received` remain useful to
+instrumentation, but they do not override the launcher’s cart policy.
 
-Player-facing link setup: [Link Play](Guide-Link-Play).
+## Scope note
+
+This guide intentionally documents the current launcher/cart rule. Older
+notes that describe direct UDP host addresses, arbitrary loose-mod pairing, or
+player-facing fingerprint verdicts are not a supported setup path. Verify any
+future compatibility text against the launcher before publishing it.
+
+## Check and recover
+
+The author checkpoint is a sealed cart that imports on both machines and is
+identified by the launcher before the room starts. If the launcher reports a
+cart mismatch, publish or reimport the same cart release and retry; do not ask
+players to repair compatibility by copying loose mod lists.

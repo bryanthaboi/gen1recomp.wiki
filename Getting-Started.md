@@ -1,43 +1,68 @@
-# Getting started
+# Getting started with making mods
 
-Install the game, make a mod directory, enable it, restart. This page is
-the durable reference for that loop; the [tutorial ladder](Tutorial-01-Sprite-And-Text-Tweak)
-builds on it.
+**For:** new mod authors. **Result:** a mod folder the game can load.
+Start with a working Red game from [Start Playing](Start-Playing). If you
+only want to install somebody else's mod, use that page's install steps.
+
+You can make the first mod with the packaged app and a plain-text editor.
+The command-line tools are an optional second route for people who have
+[the engine source checkout](Guide-Developer-Setup).
+
+## Choose your setup
+
+| Your setup | Follow | Where you create files |
+|---|---|---|
+| Packaged desktop app | [Manual setup below](#where-mods-live) | The `mods` folder in the app's save directory |
+| Source checkout | [Manual setup](#the-minimal-mod) or [scaffold](#scaffold-in-a-source-checkout) | `<engine folder>/mods/` |
+
+A **source checkout** is a copy of the game's source code, containing
+`main.lua`, `src/`, and `tools/`. The wiki folder is a separate repository;
+it cannot run `tools/modkit.py`. See [Modding Basics](Modding-Basics#which-folder-is-which).
 
 ## Run the game first
 
-Open the packaged desktop app and, on first boot, choose your legally
-obtained ROM. The launcher has one tab per game: Red, Blue, Yellow, and
-Gold (Beta), and each accepts only its canonical US cartridge, verified
-by SHA-1 (Red is `ea9bcae617fdf159b045185467ae58b2e4a48b9a`; the Gen 1
-carts are 1 MiB, Gold is a 2 MiB `.gbc`). Import takes a few seconds and
-the game starts. From a source checkout, `love .` after setup: see
-[Developer Setup](Guide-Developer-Setup).
+Open the app, choose **Import ROM** for Red, and select your supported ROM.
+Reach the title screen once before writing a mod. This creates the imported
+data that examples use. Source users should complete
+[Developer Setup](Guide-Developer-Setup) first.
 
 ## Where mods live
 
-The loader scans one virtual `mods/` root. LÖVE fuses two real locations
-into it (`src/mods/Loader.lua:_discover`):
+For desktop manual setup, use the `mods` folder in the LÖVE save directory.
+LÖVE is the runtime that runs the game. Create `mods` if it does not exist.
+These are the default locations; `~` means your home folder:
 
-- `mods/` inside the game folder (a source checkout or an unpacked app)
-- `mods/` inside the LÖVE save directory — the same place `save.lua` lives:
-  - macOS: `~/Library/Application Support/LOVE/pokemon-love2d/mods/`
-    (without the `LOVE/` segment in a packaged build)
-  - Linux: `~/.local/share/love/pokemon-love2d/mods/`
-  - Windows: `%APPDATA%\love\pokemon-love2d\mods\`
+| System | Default mod location |
+|---|---|
+| macOS, source/LÖVE run | `~/Library/Application Support/LOVE/pokemon-love2d/mods/` |
+| macOS, fused packaged app | `~/Library/Application Support/pokemon-love2d/mods/` |
+| Linux | `~/.local/share/love/pokemon-love2d/mods/` |
+| Windows | `%APPDATA%\love\pokemon-love2d\mods\` |
 
-Either location works; the save directory is the one that survives app
-updates.
+On macOS, use Finder → Go → Go to Folder and paste the relevant path. On
+Windows, paste the path into File Explorer's address bar. On Linux, use your
+file manager's location bar. If the game uses a custom identity or portable
+mode, its location can differ. The desktop launcher's game **Manage** panel
+has **Open folder** for the LÖVE save directory; portable game files may be
+beside the executable instead. See [Save Editor](Guide-Save-Editor).
+
+A source checkout can also use `<engine folder>/mods/`. Pick one location
+for each mod and avoid a second copy with the same ID. The loader combines
+these locations into one view; duplicate copies make edits hard to track.
 
 ## The minimal mod
 
+Inside `mods`, create a folder named `my_first_mod`. Use a plain-text editor
+and create these two files, with exactly these extensions:
+
 ```text
-mods/my_first_mod/
-├── manifest.json
-└── main.lua
+mods/
+└── my_first_mod/
+    ├── manifest.json
+    └── main.lua
 ```
 
-`manifest.json`:
+**Complete file — `manifest.json`:**
 
 ```json
 {
@@ -45,101 +70,112 @@ mods/my_first_mod/
   "name": "My First Mod",
   "version": "1.0.0",
   "entry": "main.lua",
-  "api": 2
+  "api": 2,
+  "games": ["red"]
 }
 ```
 
-`api: 2` opts into strict schema validation — typos become load errors with
-suggestions instead of silent misses. Every other field is optional; the
-full list is in the [manifest reference](Reference-Manifest).
+The manifest tells the game the mod's internal name (`id`), displayed name
+(`name`), revision (`version`), code file (`entry`), API rules (`api`), and
+intended game (`games`). Keep the punctuation and double quotes. API 2 checks
+known field shapes and catches close misspellings; it does not turn every
+unknown custom field into an error. More fields are listed in the
+[Manifest reference](Reference-Manifest).
 
-`main.lua` returns an entry function that receives the `mod` object:
+**Complete file — `main.lua`:**
 
 <!-- snippet: run -->
 ```lua
 return function(mod)
-  mod.log:info("hello from a native mod")
-
-  -- patch deep-merges onto the imported record; only speed changes
-  mod.content.pokemon:patch("GROWLITHE", {
-    baseStats = { speed = 90 },
-  })
-
-  -- react to the one gift-mon seam every story gift passes through
-  mod.events:on("pokemon.before_give", function(gift)
-    mod.log:info("giving %s at level %d", gift.species, gift.level)
-  end)
+  mod.content.text:override("_PalletTownSignText", "HELLO FROM MY MOD!")
 end
 ```
 
-Record fields are camelCase (`baseStats`, `catchRate`, `spriteFront`) —
-they come from the importer, not from JSON. Writing `base_stats` is the
-classic mistake; under `api = 2` the loader rejects it with
-`did you mean "baseStats"?`. See [Data Model](Concepts-Data-Model).
+`mod` is the set of tools the game gives your mod. `text` selects the game's
+text collection. `override` replaces the named text. The first quoted string
+is the sign's internal ID; the second is what the player will read. Keep the
+code between the first and last lines. [Modding Basics](Modding-Basics)
+explains this structure in more detail.
 
-## Scaffold instead of hand-writing
+Save both files. Check that they are not named `manifest.json.txt` or
+`main.lua.txt`. Follow [Your First Change](Tutorial-00-Your-First-Change)
+for the in-game check.
 
-The modkit CLI seeds the same layout with a valid manifest and a commented
-entry file:
+## Scaffold in a source checkout
+
+**Scaffold** means create starting files automatically. This route requires
+Python 3 and LuaJIT as described in [Developer Setup](Guide-Developer-Setup).
+Open a terminal in the **engine folder containing `tools/`**, then run:
 
 ```sh
 python3 tools/modkit.py scaffold my_first_mod
-python3 tools/modkit.py validate my_first_mod
 ```
 
-`validate` drives the real engine loader headlessly, so a mod that passes
-will not surface load errors in-game. See [Modkit CLI](Guide-Modkit).
+Expected result: `created .../mods/my_first_mod (content profile, api 2)`.
+It also writes supporting files. The generated `main.lua` contains a sample
+Mew stat patch; **replace that whole file** with the sign example above if
+you want the first exercise. Set `games` to `["red"]` in the manifest for
+that exercise. If the folder already exists, use the manual route; you do
+not need to overwrite it with `--force`.
+
+Then validate the mod from the same terminal:
+
+```sh
+python3 tools/modkit.py validate my_first_mod --base imported
+```
+
+A successful command exits with code 0. Read its summary: imported data is
+needed to check real game IDs. `--base fixture` is useful without a ROM but
+skips some real-data checks. Validation is separate from opening the game
+and checking the sign; it does not exercise every callback or render asset.
+
+For a mod outside the checkout, pass its quoted path instead of
+`my_first_mod`. `scaffold --dest DIR` creates `DIR/my_first_mod/`, where
+`DIR` is a parent folder you choose. See [Modkit](Guide-Modkit).
 
 ## Enabling, disabling, and restarting
 
-Mods load enabled by default, and enablement is answered per game: the
-launcher's MODS panel draws a checkbox for Red, Blue, Yellow, and Gold
-on every row, so a Gen 1 balance patch can stay off in Gold without
-uninstalling it. Answers persist in the normal `options.lua` beside
-audio and display settings (`options.modsByVersion[game][id] = false`
-means disabled; missing means enabled), and starting a new game never
-resets them. Toggle from the launcher, from the in-game mod manager
-(Options menu), or edit the file. Content changes take effect on the
-next launch: content registries freeze after the boot merge
-([Lifecycle](Concepts-Lifecycle)).
+1. Save your edited files, then close and reopen the app so it discovers them.
+2. In the launcher, open **MODS**. Use **Show for** to select Red if needed.
+3. Find **My First Mod**, enable it for Red, and launch Red.
+4. For an in-game manager on desktop, press **F10**. Select a mod to see its
+   options and errors. Follow **APPLY & RESTART** if changes are staged.
+5. After changing content files, restart the game before checking the result.
 
-The MODS panel is also where mods are installed and managed: **Import
-mod .zip** (or drag-drop an archive onto the window) validates the
-manifest, installs, and then flags any missing or disabled dependency,
-offering its download when the manifest names the dependency's GitHub
-repository. A "Show for" filter scopes the list to one game, and
-profiles let you save the current enablement set under a name and
-switch between sets (saved in `options.modProfiles`). A mod whose
-manifest declares required user-supplied files
-([Publishing](Guide-Publishing)) shows an import control on its row and
-stays unloaded until every required file has been supplied and
-verified.
+Enablement is saved per game. Most mods start enabled, but experimental
+mods and unsupported targets have different rules; look at the actual row.
+A new game does not reset these settings. **Profiles** save named sets of
+mod choices, which helps keep tutorial experiments separate.
 
-While developing, run with `POKEPORT_DEV=1`: F5 hot-reloads mod content
-without restarting, and the loader warns when a mod requires private engine
-modules without declaring the matching permission.
+Content changes are applied during startup. Authors can use F5 in developer
+mode for a faster iteration loop, but restarting is the beginner default.
+[Lifecycle](Concepts-Lifecycle) explains the timing; [Developer Setup](Guide-Developer-Setup)
+explains `POKEPORT_DEV=1`.
 
 ## When something breaks
 
-A broken mod never takes the game down. Load failures — bad manifest,
-schema violations, missing dependencies, an entry chunk that throws — are
-reported in the mod manager against the failing mod, and every registration
-that mod made is rolled back. Fix the reported field and restart.
+If the mod is missing, check its folder and file extensions. If it is listed
+but failed, open its error details. If it loaded but the sign is unchanged,
+check the target game, enabled state, saved files, and restart. Use
+[Troubleshooting](Troubleshooting#find-the-error) for exact feedback locations.
 
 ## The rule that has no exceptions
 
-Do not put ROM-derived content in a mod. Ship original assets, or an asset
-transform that regenerates derived art from the player's own imported cache
-([Art Pipeline](Guide-Art-Pipeline)). The loader never imports or executes
-ROM-hack patches; the supported content source remains the verified base
-ROM plus native mods. `modkit pack` refuses to package cache-derived bytes.
+Keep original game data out of shared mods. Use your own art/audio or
+[asset transforms](Guide-Art-Pipeline) that run against the player's imported
+cache. Do not copy files from `assets/generated/` into a distributable mod.
+[Publishing](Guide-Publishing) explains packaging checks.
 
 ## Where to next
 
 | Goal | Page |
 |---|---|
-| See a change on screen in ten minutes | [Tutorial 01](Tutorial-01-Sprite-And-Text-Tweak) |
-| Understand what loads when | [Lifecycle](Concepts-Lifecycle) |
-| Learn the five registry verbs | [Registries](Concepts-Registries) |
-| Look up one task | [Cookbook](Cookbook) |
-| Look up a record's fields | [Reference: Registries](Reference-Registries) |
+| See your first change and understand every step | [Your First Change](Tutorial-00-Your-First-Change) |
+| Learn what the syntax means | [Modding Basics](Modding-Basics) |
+| Replace a sprite and a dialogue line | [Tutorial 01](Tutorial-01-Sprite-And-Text-Tweak) |
+| Understand when code runs | [Lifecycle](Concepts-Lifecycle) |
+| Find a small task | [Cookbook](Cookbook) |
+| Find a record or field | [Choose a Registry](Choose-A-Registry) |
+
+Technical sources: `src/mods/Loader.lua`, `src/mods/LauncherMods.lua`,
+`src/mods/ManagerState.lua`, `tools/modkit.py`, `conf.lua`.

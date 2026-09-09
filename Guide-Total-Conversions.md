@@ -5,15 +5,47 @@ branding — without touching engine source. The capstone tutorial
 ([Tutorial 12](Tutorial-12-Mini-Total-Conversion)) walks a small one
 end-to-end; this page is the map of the territory.
 
+## Start with a small playable result
+
+This is an advanced authoring path. Start with a scaffolded mod, an imported
+game, and the [Modding Basics](Modding-Basics) and [first change](Tutorial-00-Your-First-Change)
+pages if you are new to Lua. Run the scaffold command from the engine
+repository root, the directory containing `tools/modkit.py`.
+
+Build in milestones and boot the game after each one:
+
+1. Scaffold the conversion and confirm it loads as a mod.
+2. Replace one map and tileset, then walk through it.
+3. Add one encounter, character, and text change.
+4. Add the story, roster, rules, art, and audio in separate steps.
+5. Add save state, package the result, and test from a clean install.
+
+Keep a short `DIFFERENCES.md` as you go. At each milestone, record the
+visible result and the file or registry that produced it. If the game does
+not boot after a change, disable the last change, read the manager error feed,
+and use [Troubleshooting](Troubleshooting#find-the-error) before adding more
+surfaces.
+
 ## The profile
 
+This is a complete minimal manifest for the scaffolded conversion; add only
+fields your project actually uses.
+
 ```json
-{ "id": "my_conversion", "profile": "total_conversion", "api": 2, ... }
+{
+  "id": "my_conversion",
+  "version": "1.0.0",
+  "api": 2,
+  "profile": "total_conversion",
+  "games": ["red"],
+  "description": "A small replacement game"
+}
 ```
 
-`profile = "total_conversion"` labels the mod in the manager and defaults
-`affects_link` to `true`, so the link fingerprint carries your content
-([Compatibility](Concepts-Compatibility)). The scaffold wires it:
+`profile = "total_conversion"` labels the mod in the manager and marks it as
+content that needs deliberate link review. Link play uses the launcher’s
+approved vanilla or sealed custom-cart flow; the manifest field below is not
+a player permission for loose-mod linking. The scaffold wires the profile:
 
 ```sh
 python3 tools/modkit.py scaffold my_conversion --profile total_conversion
@@ -77,7 +109,14 @@ ledgers stay clean because your changes vanish with the mod
 
 ## Shipping
 
-`modkit pack` gates distribution on the no-ROM-content lint; the link
-fingerprint keeps two players of your conversion in sync and refuses a
-silent desync against vanilla ([Link Compatibility](Guide-Link-Compatibility),
-[Publishing](Guide-Publishing)).
+`modkit pack` gates distribution on the no-ROM-content lint. To link two
+players, include the conversion in a sealed custom cart and test that cart
+through the launcher; an ordinary conversion package is not a link cart
+([Link Compatibility](Guide-Link-Compatibility), [Publishing](Guide-Publishing)).
+
+## Check and recover
+
+At each milestone, the expected result is a bootable game with the one visible
+change just added. If the boot fails, disable the last surface, read the
+manager error feed, and return to the last working milestone before adding
+another registry or hook.

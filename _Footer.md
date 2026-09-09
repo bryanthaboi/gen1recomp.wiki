@@ -1,5 +1,5 @@
-Engine 1.0.0 · mod API 2 · [repository](https://github.com/bryanthaboi/pokemon-gen1-recomp-project) · [Discord](https://bois.icu)
+[Home](Home) · [Start Playing](Start-Playing) · [Glossary](Glossary) · [Troubleshooting](Troubleshooting) · [Repository](https://github.com/bryanthaboi/gen1recomp) · [Community](https://bois.icu)
 
-This project ships no ROM data. All game content is decoded on the player's
-machine from their own verified Pokemon Red ROM; mods ship recipes and
-original assets, never extracted content.
+Game data is imported locally from a supported ROM supplied by the player.
+Shared mods contain original work or transform recipes, never extracted game
+content. Check each guide's target game before using its examples.

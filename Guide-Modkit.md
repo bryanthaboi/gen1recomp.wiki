@@ -12,6 +12,26 @@ python3 tools/modkit.py <subcommand> [args]
 Global flags: `--repo PATH` (repo root override), `--json`, `--quiet`.
 Exit codes: 0 success, 1 validation/lint failure, 2 usage error.
 
+## First mod workflow
+
+Run these commands from the engine repository root, the directory containing
+`tools/modkit.py`. Replace `my_mod` with a short id using letters, numbers,
+`_`, or `-`.
+
+```sh
+python3 tools/modkit.py scaffold my_mod
+# edit mods/my_mod/manifest.json and mods/my_mod/main.lua
+python3 tools/modkit.py validate my_mod
+python3 tools/modkit.py pack my_mod -o my_mod-1.0.0.modpkg
+```
+
+`scaffold` creates the starting files under `mods/my_mod/`. `validate` checks
+the mod with the headless loader; `pack` writes the installable package only
+after validation and linting pass. If a command reports a finding, fix the
+file and line named in that finding, then rerun the same command. Do not use
+`--force` until you have confirmed which existing file the command will
+replace.
+
 ## scaffold
 
 ```sh
@@ -78,13 +98,22 @@ refuses the package — then zips the mod for distribution. See
 
 ## bounce
 
+Renders **chip-program songs only** to WAV headlessly — the fast iteration
+loop for [ChipAsm authoring](Guide-Audio-Authoring) without booting the game.
+File-backed songs are skipped because this command exercises the chip
+renderer. Run from the engine repository root; without `--out`, WAV files go
+under `bounce/` in that repository. The command needs imported/generated
+data, so an error saying it needs an imported dataset means you must import a
+game before using bounce. A missing id prints `no such song`.
+
 ```sh
 python3 tools/modkit.py bounce Music_ModChip --seconds 30
 python3 tools/modkit.py bounce --all --out renders/
 ```
 
-Renders chip songs to WAV headlessly — the fast iteration loop for
-[ChipAsm authoring](Guide-Audio-Authoring) without booting the game.
+Look for the printed `wrote .../<song-id>.wav` line and listen to that WAV.
+The command's success means a WAV was rendered; it does not verify that a
+file-backed cue, map assignment, or in-game mix sounds right.
 
 ## docs
 
@@ -121,3 +150,11 @@ On each push to `main` (or a manual run) it packs a root-level installable
 `.zip` and publishes a GitHub Release — the layout the launcher's
 **Import mod .zip** / Update / Versions paths expect. Use `--force` to
 overwrite an existing workflow. See [Publishing](Guide-Publishing).
+
+## Check and recover
+
+The first workflow should leave a package at the `-o` path after validate and
+lint pass. If a command reports a finding, use its file and line, rerun that
+same command, and keep the last working mod directory; if `bounce` reports no
+imported dataset or no song, import the dataset or correct the song id before
+trying again.

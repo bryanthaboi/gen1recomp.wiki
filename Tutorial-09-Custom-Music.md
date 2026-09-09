@@ -1,121 +1,118 @@
 # Tutorial 09 — Custom music
 
-**Goal.** Add a file-based song, retarget a map's theme, author an
-authentic chiptune natively, and swap themes conditionally with a hook.
+**Make:** Play an original audio file as Pallet Town's theme, then replace it with your own music.
 
-**Prerequisites.** Tutorial 07 (a map to score);
-[Guide: Audio Authoring](Guide-Audio-Authoring).
+**Before you start:** Intermediate, suitable for musicians after [Tutorial 00](Tutorial-00-Your-First-Change). You need an audio editor only if you want to export your own track. No custom map or chiptune programming is required.
 
-**Files created.**
+**Game:** Red, local single-player. Use a practice save for experiments. If file creation is new to you, start with [Tutorial 00](Tutorial-00-Your-First-Change); unfamiliar words are in the [Glossary](Glossary).
+
+## 1. Set up the files
+
+Create a new `tutorial_09` folder in [your mod location](Getting-Started#where-mods-live). Disable earlier tutorial mods for this exercise. The starting state is this empty folder; the finished state is all the files below.
+
+This is a mod folder, not the engine root. Do not replace the engine's own `main.lua`. Preserve filenames and avoid an extra `.txt` extension.
+
+**Finished folder layout:**
 
 ```text
-mods/tutorial_09_music/
-├── manifest.json
-├── main.lua
-└── assets/
-    ├── town.ogg
-    └── town_loop.ogg
+mods/tutorial_09/
+  assets/town.wav
+  main.lua
+  manifest.json
 ```
 
-## Steps
+Each link opens a complete file you can save at the matching path. The JSON and Lua are also printed in full below; do not append them to another lesson's entry function.
 
-1. **Register a file-based song.** Song defs are shape-dispatched per
-   record — a `{ file = ... }` def streams audio while every other song
-   keeps playing through the chip synth:
+| File in this mod | Complete example |
+|---|---|
+| `assets/town.wav` | [Download town.wav](https://raw.githubusercontent.com/wiki/bryanthaboi/gen1recomp/examples/tutorial-09/finished/assets/town.wav) |
+| `main.lua` | [Download main.lua](https://raw.githubusercontent.com/wiki/bryanthaboi/gen1recomp/examples/tutorial-09/finished/main.lua) |
+| `manifest.json` | [Download manifest.json](https://raw.githubusercontent.com/wiki/bryanthaboi/gen1recomp/examples/tutorial-09/finished/manifest.json) |
 
-   <!-- snippet: run -->
-   ```lua
-   return function(mod)
-     mod.content.music:register("Music_ModTown", {
-       file = mod.assets:path("assets/town.ogg"),
-       loopFile = mod.assets:path("assets/town_loop.ogg"),
-     })
-   end
-   ```
+Save the audio download as `assets/town.wav` inside the mod. This supplied tone is original sample audio; it does not contain a game recording.
 
-   `file` plays once as the intro, then `loopFile` loops; a def with
-   only `file` loops it. Outcome: the def validates; nothing plays it
-   yet.
+## 2. Describe the mod
 
-2. **Retarget a map's theme.**
+**Complete file — replace `tutorial_09/manifest.json`:**
 
-   <!-- snippet: illustrative -->
-   ```lua
-   mod.content.map_songs:override("MODROUTE", "Music_ModTown")
-   ```
+```json
+{
+  "id": "tutorial_09",
+  "name": "Tutorial 09",
+  "version": "1.0.0",
+  "entry": "main.lua",
+  "api": 2,
+  "games": [
+    "red"
+  ]
+}
+```
 
-   `map_songs` maps map id → `music` id (`Data.audio.mapSongs`).
-   Outcome: entering MODROUTE plays your song. Retargeting a vanilla
-   map (`map_songs:override("PALLET_TOWN", "Music_ModTown")`) is the
-   same one-liner.
+`id` is the stable internal name, `name` is the label in MODS, and `entry` tells the loader which Lua file to open. `games` limits these examples to Red. Keep commas between JSON fields and no comma after the last field.
 
-3. **Author a chiptune.** `src.audio.ChipAsm` is a supported require —
-   note-event Lua tables assembled into the same channel bytecode the
-   ROM's own songs run on:
+## 3. Write the change
 
-   <!-- snippet: run -->
-   ```lua
-   local ChipAsm = require("src.audio.ChipAsm")
+**Complete file — replace `tutorial_09/main.lua`:**
 
-   mod.content.music:register("Music_ModChip", ChipAsm.song({
-     tempo = 140,
-     channels = {
-       { program = {
-           { label = "top" },
-           { notetype = { speed = 12, volume = 15, fade = 2 } },
-           { octave = 4 },
-           { note = "C", len = 4 },
-           { note = "E", len = 4 },
-           { note = "G", len = 4 },
-           { octave = 5 },
-           { note = "C", len = 8 },
-           { loop = { count = 0, to = "top" } },   -- loop forever
-       } },
-     },
-   }))
-   ```
+<!-- snippet: run -->
+```lua
+return function(mod)
+  mod.content.music:register("Music_TutorialTown", {
+    file = mod.assets:path("assets/town.wav"),
+  })
+  mod.content.map_songs:override("PALLET_TOWN", "Music_TutorialTown")
+end
+```
 
-   Each event table is one command — `note`/`len`, `rest`, `octave`,
-   `notetype` (speed/volume/fade), `drum` (channel 4), `label`, `call`,
-   `loop = { count, to }` (count 0 = forever), `vibrato`, `duty`,
-   `tempo`, and friends. `ChipAsm.song` returns a `{ chip = ... }` def
-   the `music` registry accepts directly. Outcome: a genuine GB channel
-   program with no audio file in the mod. (Full event vocabulary:
-   [Audio Authoring](Guide-Audio-Authoring).)
+## Understand what you wrote
 
-4. **Conditional music with the hook.** Every song choice — map themes,
-   battle themes, jingles — passes through one choke point:
+The `music` registration gives the audio file an ID. `mod.assets:path("assets/town.wav")` finds the file inside this mod. The `map_songs` override then tells Pallet Town to use that ID. Registering a song does not by itself choose where it plays.
 
-   <!-- snippet: run -->
-   ```lua
-   mod.hooks:wrap("music.select", function(next, song, ctx)
-     if ctx.reason == "map" and ctx.surfing then
-       return "Music_ModChip"
-     end
-     return next(song, ctx)
-   end)
-   ```
+The supplied `town.wav` is a short original generated tone, deliberately simple enough to recognize. First check that it plays, then replace it with your own exported WAV or supported Ogg audio. Changing the filename also requires changing the path in `main.lua`.
 
-   Outcome: surfing anywhere plays your chip track; everything else is
-   untouched. `ctx` carries `reason`, `mapId`, `mapSong`, `onBike`,
-   `surfing`, `kind`/`battleKind`, `trainerId`
-   ([Reference: Hooks](Reference-Hooks)).
+With only `file`, the engine loops that file. For a composed intro followed by a separate repeated section, add a `loopFile` path to the same music record and supply that second file. The intro plays once, then the loop repeats. Do not claim a smooth seam until you have listened through several repetitions.
+
+Keep audio authoring separate from routing while learning: use a known-good file to verify the path, and a known-good map to verify where it plays. Then change the recording.
+
+## 4. Load and check it
+
+Save every file, restart the app, enable the mod for **Red** in the launcher's **MODS** panel, and launch. Resolve any load error before checking gameplay. [Troubleshooting](Troubleshooting#find-the-error) shows where errors appear. With default desktop bindings, A is Z/Enter/Space, B is X/Backspace, and Start is Escape/keypad Enter; use your configured controls if different.
+
+### Optional source-checkout validation
+
+If you have Python 3, LuaJIT, and the engine source with Red imported, open a terminal in the **engine root containing `tools/`**. For a mod installed in that checkout's `mods` directory, run:
+
+```sh
+python3 tools/modkit.py validate tutorial_09 --base imported
+```
+
+If you saved it elsewhere, replace the mod ID with the quoted full path to its folder. A validation error identifies a file or content rule to fix; a pass means you can continue to the in-game checks. It does not prove rendering, sound, or the entire playthrough works. Packaged-app users can use MODS errors and the checkpoints without setting up these command-line tools.
 
 ## Checkpoint
 
-MODROUTE plays the file song with a clean intro→loop seam; the chip song
-plays while surfing; disabling the mod restores every vanilla theme.
-Nothing about base audio was disabled to get here.
+1. Copy the supplied WAV into `assets/town.wav`; confirm it is an audio file, not a saved web page or a text file renamed .wav.
+2. Enable this mod, launch Red, and enter Pallet Town from a house. You should hear the short repeating sample instead of the normal town theme. Check the app's audio volume if silent.
+3. Export a short original tune, replace the WAV, save, and restart. Listen in Pallet Town through at least three loops; check for an unwanted pause or click at the seam.
+4. Enter a location with a different theme to confirm this example changes only the selected map's song. Disable the mod and restart to compare with the original town theme.
 
 ## Common pitfalls
 
-- **Forgetting `loopFile`.** The theme plays its intro and stops; loop
-  material belongs in `loopFile` (or make `file` self-looping).
-- **A bad file path.** A def whose file cannot load is skipped with a
-  logged, mod-attributed error the next time its cue fires — the rest of
-  the game's audio keeps playing. Watch the log, not silence.
-- **Song id collisions.** `music:register("Music_Cities1", ...)`
-  collides with the imported def; `override` is the verb for replacing a
-  vanilla song.
+| What you see | What to check |
+|---|---|
+| Silence or a file-load error | Check assets/town.wav, the real file format, audio volume, and the mod's log error when entering the map. |
+| New song is registered but never plays | Check the map_songs assignment and enter PALLET_TOWN again. |
+| Click or gap on repeat | Edit the audio's loop seam in your audio editor; changing a registry ID cannot repair the waveform. |
 
-Next: [Tutorial 10 — New Mechanic](Tutorial-10-New-Mechanic).
+For syntax, missing-file, and restart problems, use [Troubleshooting](Troubleshooting). Compare the whole finished file before changing several things at once.
+
+## Undo and continue
+
+Disable the mod and restart to compare with the original Red behavior. Keep a copy of your finished files if you want to return to them.
+
+### Optional: chiptunes and conditional themes
+
+[Audio Authoring](Guide-Audio-Authoring) retains the ChipAsm route for writing note events in Lua, including tempo, channels, labels, and loops. It is an alternative song format after the file workflow works.
+
+For an intro/loop pair, use the complete file-backed registration pattern in that guide. For a theme that changes with surfing or story state, read [Events and Hooks](Concepts-Events-And-Hooks), then the `music.select` entry in [Hook Reference](Reference-Hooks). A conditional hook also needs every song it returns to be registered; it is not part of this lesson's checkpoint.
+
+Return to the [tutorial index](Tutorials) to choose the next lesson.

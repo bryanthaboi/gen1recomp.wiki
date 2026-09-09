@@ -1,0 +1,10 @@
+{
+  "id": "my_first_mod",
+  "name": "My First Mod",
+  "version": "1.0.0",
+  "entry": "main.lua",
+  "api": 2,
+  "games": [
+    "red"
+  ]
+}

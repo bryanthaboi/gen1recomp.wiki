@@ -12,6 +12,25 @@ that log a migration warning per call, and `love.thread`, `ffi` and
 `debug` are refused outright. The members below are the sanctioned
 replacements.
 
+## Start from the task
+
+| You want to | Use |
+|---|---|
+| Add or change imported game content | [Content](#content) |
+| React when gameplay happens or alter a calculation | [Events and hooks](#events-and-hooks) |
+| Save quest progress or player preferences | [Persistence](#persistence) |
+| Keep an independent record or checkpoint | [Durable storage and checkpoints](#durable-storage-and-checkpoints) |
+| Read files bundled with your mod | [Assets and files](#assets-and-files) |
+| Add a menu, screen, or widget | [UI toolkit](#ui-toolkit) |
+| Work with a running map or NPC | [World facade](#world-facade) |
+| Fetch data or run background work | [Background work](#background-work) |
+
+The signatures below use parentheses for arguments and `->` for returned
+values. `A | B` means either value may be returned. A value such as
+`{ id, version }` is a Lua table with named fields. Check the section's timing
+note before calling a facade: content is entry-file work, and `mod.world`
+requires the live game after `game.ready`.
+
 ## Identity
 
 | Member | Value |

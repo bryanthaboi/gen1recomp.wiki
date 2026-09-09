@@ -4,6 +4,23 @@ Four separate compatibility questions, four separate answers: which mod
 API a mod speaks, which engine it needs, which other mods it can sit
 beside, and whether two linked games agree.
 
+## What a new mod needs now
+
+Start with `"api": 2` in a new manifest. The other compatibility fields solve
+specific later problems:
+
+| If your mod does this | Read / declare |
+|---|---|
+| Uses the current documented API | `api: 2` |
+| Needs an engine feature unavailable in older releases | `game_version` |
+| Calls another mod's public exports | `dependencies` or `optional_dependencies` |
+| Cannot coexist with another mod | `conflicts` |
+| Will be used during player link play | package/select a sealed custom cart and use launcher link setup |
+
+You can leave out a field that does not describe a real need. The sections
+below give the exact rules and version grammar. `affects_link` is low-level
+metadata, not a way to make a freely enabled mod eligible for player link play.
+
 ## API level
 
 `api` in the manifest picks the contract. Absent means 1, which is what
@@ -72,26 +89,24 @@ supported require) before relying on its shape.
 
 ## Link play
 
-Two connected games compare a **fingerprint**: a digest over the
-link-relevant merged surface — `pokemon`, `moves`, the type chart,
-`statuses`, `move_effects`, link-relevant `constants`, and any registered
-`link_fields` — plus the id and version of every mod that declares it
-affects link (`src/link/Fingerprint.lua`). The handshake verdict
-(`src/link/Handshake.lua`):
+Set up player link play in the launcher. Choose either a vanilla cart or a
+**sealed custom cart**. A sealed cart runs its fixed, pinned mod set; it is the
+supported way for a link session to use modded content. Freely enabled loose
+mods—including cosmetic and translation mods—are not a supported link setup.
 
-| Verdict | Meaning | Battle | Trade |
-|---|---|---|---|
-| `full` | identical link surfaces | yes | yes |
-| `vanilla_peer` | old build on the far side, this side unmodified | yes | yes |
-| `subset` | both v2, surfaces differ | no | negotiated strict-vanilla subset |
-| `refused` | an old build we would corrupt, or an engine mismatch | no | no |
+Do not break a cart seal to make a link session work. Return to the launcher,
+select the intended vanilla or sealed cart, and start the link there.
+`affects_link`, a matching fingerprint, or a shared loose mod set does not
+turn arbitrary enabled mods into a supported player link configuration.
 
-Manifest `affects_link` feeds this: it defaults to `true` for `overhaul`
-and `total_conversion` profiles and `false` for `content`. A mod that
-declares `affects_link = false` while writing into a link-relevant
-registry gets an attributed warning at load. Never desync silently is the
-rule; see [Link Compatibility](Guide-Link-Compatibility) for keeping a
-content mod link-safe.
+### Cart protocol note
+
+The engine computes a fingerprint and handshake data for the selected cart.
+The low-level metadata includes `affects_link` and `link_fields`; engine code
+currently names outcomes including `full`, `vanilla_peer`, `subset`, and
+`refused`. Those values describe the cart protocol, not a player-facing choice
+to link with freely enabled mods. Treat `link_fields` and the
+`link.fingerprint` hook as low-level compatibility surfaces.
 
 ## Your mod's own ledger
 

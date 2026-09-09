@@ -5,6 +5,21 @@ saves upgrade, and what happens when a save references content that no
 longer exists. Implementation: `src/core/SaveData.lua`, `src/core/Game.lua`
 (`restoreSave`).
 
+## Choose where state belongs
+
+Use the smallest mechanism that matches how long the information should live:
+
+| You need to remember | Use | It lasts until |
+|---|---|---|
+| Private quest progress, such as a stage or NPC conversation count | `mod.save` | that game save is replaced or removed |
+| A player preference such as a difficulty toggle | `mod.options` | changed by the player; it survives New Game |
+| A larger, independent per-playthrough record | `mod.storage` | your mod deletes it through the storage API |
+| A restorable engine-state snapshot | `mod.checkpoints` | the checkpoint is replaced or deleted |
+
+Most quest mods need `mod.save`: keep a simple named value in the mod's own
+namespace rather than in shared story flags. The storage and checkpoint
+contracts live in [The mod object](Reference-Mod-Object#durable-storage-and-checkpoints).
+
 ## save.meta
 
 Every save carries `save.meta = { format, mods }`:
@@ -17,6 +32,10 @@ Every save carries `save.meta = { format, mods }`:
   and produces `{ added, removed, changed }`; a non-empty diff surfaces a
   one-line notice ("This save was made with 2 mods; 1 is no longer
   active") and rides the `save.loaded` payload.
+
+`modsDiff` compares a save to the current mod set for save recovery. It is not
+a link-compatibility check: player link setup happens in the launcher with a
+vanilla cart or a sealed custom cart.
 
 Saves are plain Lua tables serialized with deterministic key order and
 read back through a data-only parser — a save can never execute code.

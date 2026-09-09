@@ -3,6 +3,22 @@
 How a mod moves through the engine's boot sequence, and what it may legally
 do in each phase.
 
+## When your file runs
+
+Your mod entry file runs during **load**, before the engine combines mod
+content with the game's imported data. Put registry calls such as
+`mod.content.moves:patch(...)` there. They describe the content the game will
+use after the merge; they do not change a running game immediately.
+
+The live game exists later. Use the `game.ready` event when an action needs the
+live `Game` object, and touch `mod.world` only after that event. Events and
+hooks are different: you may subscribe or wrap them in the entry file and they
+run when their documented game moment occurs. Do not put every runtime action
+inside `game.ready`; use the event or hook that describes the moment you need.
+
+For a first content change, see [Tutorial 00](Tutorial-00-Your-First-Change).
+For the exact capabilities on `mod`, see [The mod object](Reference-Mod-Object).
+
 ## Phases
 
 ```text

@@ -8,16 +8,71 @@ under the owner `engine`, so a mod adds a verb with
 `mod.commands:register(verb, fn)` and replaces one with
 `mod.content.commands:override(verb, fn)`.
 
+## Find the command family
+
+| You want a script to | Start here |
+|---|---|
+| Show dialogue or ask a question | [Text and choices](#text-and-choices) |
+| Branch, wait, or start another script | [Flow](#flow) |
+| Change flags, items, or money | [Flags, items, money](#flags-items-money) |
+| Start a battle or give a Pokémon | [Battles and mons](#battles-and-mons) |
+| Move people, objects, or the camera | [Movement and staging](#movement-and-staging) |
+| Play sound, music, or open a screen | [Sound and screens](#sound-and-screens) |
+
+**Where rows go:** a `map_scripts` entry or another API that accepts script
+rows. **Status:** the verb tables are exact contracts; the traced example below
+is a shape you adapt with text and flag ids that exist in your mod.
+
+In an Args cell, commas separate values in the row after the verb. Quoted text
+such as `"wild"` is literal text, and `A | B` means either listed form is
+accepted. A `textId` may be a generated text label, a map pointer, or literal
+text where that command says literal text is allowed.
+
 A handler is `fn(ctx, ...)`; returning a string jumps to that label
 (`"end"` ends the script). `ctx` carries `ctx.save`, `ctx.overworld`,
 `ctx.game`, `ctx.runner`, and the branch state below.
 
+<a id="the-five-verbs"></a>
 ## Branch state
 
 Check-style verbs set `ctx.lastCheck`; `jump_if_true` / `jump_if_false`
 branch on it. `choice` also sets `ctx.lastChoice = { index, label }`.
 Use `label` rows as jump targets — never absolute row numbers, which break
 when a row is inserted.
+
+### Trace one small branch
+
+This script gives a Potion the first time it runs and shows different text on
+later runs. It is **shape only**: replace the flag and text with ids or literal
+text appropriate to your script, then register the rows through
+[`map_scripts`](Reference-Registries#map_scripts).
+
+`"mod:"` makes the branch state private to the mod that owns these script
+rows. This works only for a mod-owned script contribution; engine-owned rows
+must use the shared story-flag namespace. It is the script-row form of
+[`mod.save`](Concepts-Save-Model).
+
+<!-- snippet: illustrative -->
+```lua
+local rows = {
+  { "check_flag", "mod:got_potion" },
+  { "jump_if_true", "already_got_it" },
+  { "show_text", "You found a POTION!" },
+  { "give_item", "POTION", 1 },
+  { "set_field", "mod:got_potion", true },
+  { "jump", "end" },
+  { "label", "already_got_it" },
+  { "show_text", "The spot is empty." },
+  { "label", "end" },
+}
+```
+
+| Row | What the runner remembers | What happens next |
+|---|---|---|
+| `check_flag` | `lastCheck` is true when the flag is set | continue to the conditional jump |
+| `jump_if_true` | reads `lastCheck` | jumps to `already_got_it` only on later visits |
+| `give_item` and `set_field` | the private value changes only after the item is given | the next visit takes the other branch; a full bag stops before that row |
+| `label` | nothing by itself | provides a stable jump destination |
 
 ## Text and choices
 

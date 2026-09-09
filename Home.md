@@ -1,94 +1,104 @@
 # Pokemon Gen 1 Recomp Wiki
 
-A native LÖVE2D (Lua) recreation of Pokemon Red with a first-class mod
-platform built in. The engine and map behavior are hand-written Lua; game
-data and graphics are decoded on first boot from a ROM the player supplies.
-No ROM bytes ship with the game, and none may ship with a mod.
+Welcome! This project lets you play Pokemon on a computer and change parts
+of the game with **mods**: small add-ons that change things such as dialogue,
+art, music, or battle rules. You can use someone else's mod or make your own.
 
-This wiki **is** the place to go to learn all about the modding engine: 
-concepts, a twelve-rung tutorial ladder, a task-sized cookbook, and reference 
-pages written against the real engine source. Player-facing pages 
-(link play, the save editor, developer setup) live here too. 
-The repository keeps only a pointer at `docs/modding.md`.
-
-## What a mod can do
-
-Every noun in the game — species, moves, items, maps, tilesets, encounters,
-trainers, statuses, balls, evolution methods, growth curves, types, screens,
-songs, cries, palettes, font glyphs, script commands, text tokens,
-transitions — is a **record** in one of 37 **registries** a mod can
-`register`, `override`, `patch`, or `remove`. Engine decisions — damage,
-accuracy, catch rate, turn order, encounters, music selection, menu
-assembly — pass through named **hooks** a mod can wrap, and state changes
-announce themselves through **events**. A mod is a directory with a
-`manifest.json` and a `main.lua`; disabling it restores vanilla exactly.
-
-<!-- snippet: run -->
-```lua
--- mods/faster_growlithe/main.lua : a complete mod
-return function(mod)
-  mod.content.pokemon:patch("GROWLITHE", { baseStats = { speed = 90 } })
-end
-```
+The game needs a **ROM**, a game-cartridge data file that you supply. The app
+imports that file to create its game data. The project and its mods do not
+include the original ROM or extracted game content.
 
 ## Find your entry point
 
-| You are | Start with | Then |
+| What you want to do | Start here | What you need |
 |---|---|---|
-| A player who wants Charizard to learn Fly or grass encounters halved | [Getting Started](Getting-Started) | [Tutorial 01](Tutorial-01-Sprite-And-Text-Tweak), [Tutorial 02](Tutorial-02-Balance-Patch) |
-| A pixel artist replacing sprites, tilesets, palettes, or fonts | [Art Pipeline](Guide-Art-Pipeline) | [Tutorial 03](Tutorial-03-New-Species) |
-| A musician writing songs and cries | [Audio Authoring](Guide-Audio-Authoring) | [Tutorial 09](Tutorial-09-Custom-Music) |
-| A quest author adding NPCs, dialogue, and story beats | [Concepts: Registries](Concepts-Registries) | [Tutorials 06–08](Tutorial-06-NPC-And-Dialogue) |
-| A mechanic designer changing how the game works | [Concepts: Events and Hooks](Concepts-Events-And-Hooks) | [Tutorial 10](Tutorial-10-New-Mechanic) |
-| A team building a total conversion | [Total Conversions](Guide-Total-Conversions) | [Tutorial 12](Tutorial-12-Mini-Total-Conversion) |
-| A tool builder making editors, linters, or CI for mods | [Modkit CLI](Guide-Modkit) | [Reference: Registries](Reference-Registries) |
+| Play the game or install a mod | [Start Playing](Start-Playing) | The app and your supported ROM; no programming |
+| Make something, with no programming experience | [Your First Change](Tutorial-00-Your-First-Change) | A running Red game and a plain-text editor |
+| Set up a mod when you already know programming | [Getting Started](Getting-Started) | A mod folder; command-line tools are optional |
+| Replace art | [Art Pipeline](Guide-Art-Pipeline) | Your own art; the guide explains file placement |
+| Add music or sound | [Audio Authoring](Guide-Audio-Authoring) | Your own audio or an interest in chiptune |
+| Translate text | [Translations](Guide-Translations) | A small translation to try first |
+| Build an NPC, map, or quest | [Tutorials](Tutorials) | The basic mod-file workflow |
+| Find one recipe | [Cookbook](Cookbook) | A working mod to edit |
+| Find a field or API | [Choose a Registry](Choose-A-Registry), [Mod Object](Reference-Mod-Object) | A task or API name to look up |
 
-Just installing mods, not writing them? [Getting Started](Getting-Started)
-covers install and enablement; the in-game mod manager (Options menu) shows
-per-mod state, errors, and options.
+Unfamiliar word? Use the [Glossary](Glossary). New to files and code? Read
+[Modding Basics](Modding-Basics) alongside your first exercise. Something
+failed? [Troubleshooting](Troubleshooting) explains where to find the error
+and what to try next.
 
-## The rules of the platform
+## What a mod can do
 
-- **Vanilla is sacred.** With no mods installed, behavior is identical to
-  the parity oracle. Every extension point is a no-op when unused, and
-  disabling a mod restores vanilla exactly.
-- **Fail loud, fail local, fail soft.** Every mod callback is
-  pcall-isolated and attributed to its mod. A broken mod is skipped with a
-  visible error in the manager; it never crashes the game or corrupts a
-  save.
-- **No ROM content in mods.** A mod ships original assets or *asset
-  transforms* — recipes that generate derived art on the player's machine
-  from their own imported cache. The loader never imports or executes
-  ROM-hack patches (IPS/BPS/UPS). See [Publishing](Guide-Publishing).
-- **v1 mods work forever.** A manifest without `api` gets full
-  compatibility mode; nothing a v1 mod does stops working under mod API 2.
-  See [Compatibility](Concepts-Compatibility).
+Start small: change a sign, make a move stronger, or play your own song in
+Pallet Town. Later, you can add creatures, locations, story events, menus,
+and new rules. A [total conversion](Guide-Total-Conversions) combines many
+changes into a different game built on this engine.
+
+A simple mod has two files:
+
+```text
+my_first_mod/
+├── manifest.json    describes the mod
+└── main.lua         contains the instructions the game runs
+```
+
+The code is written in **Lua**, the engine's programming language. This is
+a complete `main.lua`, but it still needs the manifest shown in
+[Getting Started](Getting-Started#the-minimal-mod):
+
+<!-- snippet: run -->
+```lua
+return function(mod)
+  mod.content.text:override("_PalletTownSignText", "HELLO FROM MY MOD!")
+end
+```
+
+The [first exercise](Tutorial-00-Your-First-Change) explains where to save
+both files, how to find the sign, and how to undo the change.
+
+## Supported games
+
+The current source lists Red, Blue, Yellow, Gold, Silver, and Crystal
+(Beta) in the launcher. A mod must support the game you select. The beginner
+exercises start with **Red**; a Red example is not automatically a working
+Gold, Silver, or Crystal mod. Follow the scope stated on each page.
+
+The launcher wording comes from
+[`src/core/GameVersion.lua`](https://github.com/bryanthaboi/gen1recomp/blob/HEAD/src/core/GameVersion.lua).
+For a different app release, use the choices available in that release.
 
 ## How the wiki is organized
 
-- **Concepts** — how the machine works: the boot
-  [lifecycle](Concepts-Lifecycle), [registry](Concepts-Registries) merge
-  semantics, the [event/hook](Concepts-Events-And-Hooks) rule, the
-  [data model](Concepts-Data-Model), the [save model](Concepts-Save-Model),
-  and [compatibility](Concepts-Compatibility).
-- **Tutorials** — a dependency-ordered ladder from a ten-minute first mod
-  to a mini total conversion. Each rung is a runnable mod with a checkpoint.
-- **[Cookbook](Cookbook)** — 37 task-sized recipes for people who already
-  know the ladder and need one thing.
-- **Reference** — the registry catalog, the event and hook catalogs, the
-  `mod` object, and the manifest, each written from the engine source it
-  documents (`src/mods/Schemas.lua`, the `Runtime.emit`/`Runtime.call`
-  sites, `src/mods/Loader.lua`, `src/mods/Manifest.lua`).
-- **Guides** — cross-cutting workflows: art, audio, total conversions,
-  link safety, packaging.
+- **Tutorials** teach a task step by step, with complete example files and
+  a result you can check.
+- **Concepts** explain why a technique works: [registries](Concepts-Registries),
+  [events and hooks](Concepts-Events-And-Hooks), [load timing](Concepts-Lifecycle),
+  [game data](Concepts-Data-Model), [saves](Concepts-Save-Model), and
+  [compatibility](Concepts-Compatibility).
+- **Cookbook** recipes help you make one specific change in an existing mod.
+- **Reference** pages give exact fields, arguments, and behavior for lookup.
+- **Guides** cover playing, creative workflows, tools, and larger projects.
 
-The [registry reference](Reference-Registries) is generated from
-`src/mods/Schemas.lua`, so it cannot drift from the engine. Regenerate it
-into a wiki checkout with:
+## The rules of the platform
 
-```sh
-luajit tools/gen_registry_docs.lua ../pokemon-gen1-recomp-project.wiki
-```
+With mods off, the engine aims to preserve the original game behavior.
+Turning off a mod removes its active changes on the next launch. If your
+save contains content that mod added, read the [Save Model](Concepts-Save-Model)
+before removing it; switching a mod off is not a backup of an earlier save.
 
-Everything else here is hand-authored against the engine source, following
-the [docs style guide](Guide-Style).
+The loader reports mod errors and isolates failed contributions where
+supported. Read the error in the manager instead of assuming that a mod
+which appears in the list successfully loaded.
+
+Publish original assets or **asset transforms**: instructions that build a
+changed image locally from the player's imported data. Do not package the
+ROM or extracted assets. See [Publishing](Guide-Publishing).
+
+Existing API compatibility is described in
+[Compatibility](Concepts-Compatibility); new mods should use API 2.
+
+## For wiki contributors
+
+Follow the [Docs Style Guide](Guide-Style). The registry reference is
+produced by a generator; update its source and regenerate it. The style
+guide documents the commands and the checks to run before sharing edits.

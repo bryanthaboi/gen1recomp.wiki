@@ -10,6 +10,31 @@ error-isolation rules.
 Payloads are shared between listeners. Treat fields as read-only unless
 the event is listed as mutable.
 
+## Find an event by task
+
+| You want to react when | Look in |
+|---|---|
+| Mods finish loading or the game becomes live | [Lifecycle and mods](#lifecycle-and-mods) |
+| A save is created, loaded, or restored | [Save](#save) |
+| A battle, move, catch, or level-up happens | [Battle](#battle) or [Pokemon](#pokemon) |
+| The player changes map or interacts in the world | [World](#world) |
+| A script or screen opens or closes | [Scripts and screens](#scripts-and-screens) |
+| A Gold-only system changes | [Gen 2 (Gold) events](#gen-2-gold-events) |
+
+**Where code goes:** subscribe in your mod entry file. **Status:** this is a
+complete read-only listener. `ev` is a payload table; its named fields are the
+ones shown in the event table.
+
+<!-- snippet: run -->
+```lua
+mod.events:on("map.entered", function(ev)
+  mod.log:info("Entered %s", ev.mapId)
+end)
+```
+
+Read payload fields unless the catalog explicitly calls an event mutable. A
+callback is simply the function the game calls when the named event happens.
+
 ## Lifecycle and mods
 
 | Event | Payload | Emit site |
@@ -149,7 +174,11 @@ land in `save.modData[<id>]` once the slot is adopted
 | `music.stopped` | `{ song }` | `src/core/Music.lua` |
 | `sound.played` | `{ kind, name, species }` | `src/core/Sound.lua` (`kind`: `"sfx"` or `"cry"`) |
 
-## Link
+## Link (cart protocol telemetry)
+
+Player link setup happens in the launcher with a vanilla cart or sealed custom
+cart. These events document the engine cart protocol; subscribing to them does
+not make a freely enabled loose mod eligible for player link play.
 
 | Event | Payload | Emit site |
 |---|---|---|

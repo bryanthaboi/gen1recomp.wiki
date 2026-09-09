@@ -4,6 +4,45 @@ You have a mod that works on Red, Blue or Yellow, and you want it to work on
 Gold. This is the migration guide: what breaks, what the engine papers over for
 you, what it refuses to paper over, and the order to do the work in.
 
+## Quick migration route
+
+Use this page when you already have a working Red, Blue, or Yellow mod and
+want to try it on a Gen 2 game. You need the engine checkout, Python 3,
+`luajit`, an imported Gen 2 game for the final boot, and a clean working copy
+of the mod. Run commands from the engine repository root, the directory that
+contains `tools/modkit.py`.
+
+The complete manifest is `mods/my_mod/manifest.json` and the entry file is
+`mods/my_mod/main.lua`; use the [manifest reference](Reference-Manifest) for
+the fields the checker reads. The examples below are placed in that entry
+file unless a label says they belong in the SDK test harness.
+
+1. Run `python3 tools/modkit.py gen2check my_mod` and save the output. Errors
+   identify changes required before the mod can claim Gen 2; warnings and
+   `unresolved:` notes need review. The checker is a scan, so it is not the
+   final gameplay test.
+2. Add or update the manifest’s `games` entry only after deciding which
+   games you have actually tested. A claim tells the launcher to load the
+   mod on that game.
+3. Prefer the shared `mod.*` registries, hooks, and events. Replace a
+   Gen 1-only module access with the shared seam named by the checker when
+   one exists.
+4. Run the headless Gen 2 load check, then boot the imported Gen 2 game and
+   exercise the feature you changed. Read the manager’s load errors and the
+   runtime log separately.
+5. If the feature fails, revert the last compatibility change, capture the
+   exact finding or log message, and fix one site at a time. Do not treat a
+   clean scan as proof that an unobserved feature works.
+
+The detailed sections below explain the reasons behind each step. The
+adapter matrix and edge-case patterns are reference material for authors who
+need them; they are not prerequisites for a registry-only mod.
+
+The examples and adapter details on this page are written for Gold. The
+launcher may list Silver and Crystal separately, but do not assume that a
+Gold-only module, hook, or field has the same backing there until it has been
+checked against that game and build.
+
 ## What actually breaks, and why
 
 Gold is not a skin over the Gen 1 engine. It is a second engine living beside
@@ -336,8 +375,11 @@ checker is silent about it too.
 
 ### Reading the coverage yourself
 
-The table is queryable, and it is the same query the checker makes:
+The table is queryable, and it is the same query the checker makes. This is a
+read-only reference snippet, not a complete `main.lua` file:
 
+**Example status: reference outline; run it only in the SDK/checker context described above.**
+<!-- snippet: illustrative -->
 ```lua
 local Gen2Compat = require("src.mods.Gen2Compat")
 
@@ -363,6 +405,8 @@ generations.
 
 ### 1. A hardcoded version allow-list
 
+**Example status: illustrative anti-pattern; do not paste this fragment alone.**
+<!-- snippet: illustrative -->
 ```lua
 local v = GameVersion.get()
 if v ~= "red" and v ~= "blue" and v ~= "yellow" then return false end
@@ -375,6 +419,8 @@ never appears. `MK409` catches it.
 
 **Instead**, test for the thing the branch actually depends on:
 
+**Example status: illustrative insertion; place the capability check inside the feature that needs it.**
+<!-- snippet: illustrative -->
 ```lua
 local Follower = require("src.world.PikachuFollower")
 if Follower.setShouldSpawn then ... end   -- present on Gold, absent on Gen 1
@@ -385,6 +431,8 @@ Yellow's starter rename is. They are never right as a gate on a whole feature.
 
 ### 2. String-matching a screen id
 
+**Example status: illustrative anti-pattern; do not paste this fragment alone.**
+<!-- snippet: illustrative -->
 ```lua
 if id == "BoxMenu" then ... end
 ```
@@ -398,6 +446,8 @@ generations (`ui.start_menu.items`, `ui.options.rows`, `ui.party.submenu`,
 `ui.pc.items`, `ui.naming.grid`, `ui.list_menu`), and a hook subscription needs
 no id at all. Where you must key off the id:
 
+**Example status: illustrative insertion; add the table and branch to an existing handler.**
+<!-- snippet: illustrative -->
 ```lua
 local BOX_IDS = { BoxMenu = true, Gen2PcMenu = true }
 if BOX_IDS[id] then ... end
@@ -409,6 +459,8 @@ own rows. And Gen 1's `BoxMenu` pairs with `Gen2PcMenu`, not `Gen2BoxMenu`.
 
 ### 3. `debug.setupvalue` on an engine local
 
+**Example status: illustrative anti-pattern; do not paste this fragment alone.**
+<!-- snippet: illustrative -->
 ```lua
 local idx = findUpvalue(PikachuFollower.update, "shouldSpawn")
 debug.setupvalue(PikachuFollower.update, idx, myPredicate)
@@ -423,6 +475,8 @@ contract.**
 **Instead**, use the named seam when there is one, and fall back only when there
 is not:
 
+**Example status: illustrative insertion; adapt the seam names to the feature you are migrating.**
+<!-- snippet: illustrative -->
 ```lua
 if Follower.setShouldSpawn then
   Follower.setShouldSpawn(myPredicate)      -- Gen 2
@@ -440,6 +494,8 @@ predicate reading `ow.player` or `ow.map` is unchanged.
 
 ### 4. Capturing state off `src.core.Game` at file scope
 
+**Example status: illustrative anti-pattern; do not paste this fragment alone.**
+<!-- snippet: illustrative -->
 ```lua
 local Game = require("src.core.Game")
 local save = Game.save          -- nil forever
@@ -452,6 +508,8 @@ mod capturing it at file scope keeps working once a save and a world exist. What
 does not survive is capturing a *field* off it at file scope, which snapshots
 nil. `MK410` catches it.
 
+**Example status: illustrative insertion; place this read inside your ready-event handler.**
+<!-- snippet: illustrative -->
 ```lua
 local Game = require("src.core.Game")
 mod.events:on("game.ready", function(ev)
@@ -482,6 +540,8 @@ wrong read is loud rather than silent: `save.money` is `save.player.money`,
 Patching a shared class method is *supported*, which is worth stating plainly
 because it is the thing most authors expect to have to rewrite:
 
+**Example status: illustrative insertion; keep the original method call in the class wrapper.**
+<!-- snippet: illustrative -->
 ```lua
 local PartyMenu = require("src.ui.PartyMenu")
 local origUpdate = PartyMenu.update
@@ -519,6 +579,8 @@ allow-list, plus a note confirming its `shouldSpawn` surgery lands.
 
 **Before.** Three separate problems in about twenty lines.
 
+**Example status: complete before-example for comparison only; it is intentionally broken on Gen 2.**
+<!-- snippet: illustrative -->
 ```lua
 local BattleState      = require("src.battle.BattleState")
 local PikachuFollower  = require("src.world.PikachuFollower")
@@ -552,6 +614,8 @@ Two silent failures and one correct mechanism pointed at them.
 
 **After.** The manifest gains `"games": ["gen1", "gen2"]`, and:
 
+**Example status: complete after-example for comparison; adapt ids and helper functions to your mod.**
+<!-- snippet: illustrative -->
 ```lua
 local PikachuFollower = require("src.world.PikachuFollower")
 
@@ -599,6 +663,8 @@ rather than a second hook.
 **Headless, without a Gold cache.** The SDK harness takes the generation
 directly, and everything after that is the production path:
 
+**Example status: complete test outline; place it in the SDK test harness, not `main.lua`.**
+<!-- snippet: illustrative -->
 ```lua
 local run = T.sdk.loadMod("mods/my_mod", { generation = 2 })
 T.eq(run.mod and run.mod.state, "loaded",
@@ -661,3 +727,11 @@ profile to test in, and `POKEPORT_DEV=1` adds the console and `F5` hot reload.
 - [The modkit CLI](Guide-Modkit) - every subcommand, including `gen2check`
 - [Manifest](Reference-Manifest) - the full manifest key reference
 - [Hooks](Reference-Hooks) - `encounter.species` and the shared `ui.*` seams
+
+## Check and recover
+
+The checker checkpoint is a report with no known errors for the claimed game;
+the boot checkpoint is the mod loading and producing its intended visible
+change. If either fails, remove the new `games` claim or disable the last
+generation-specific change, return to the last working mod, and rerun
+`gen2check` before editing another seam.

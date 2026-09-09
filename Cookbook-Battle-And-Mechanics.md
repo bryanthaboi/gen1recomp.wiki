@@ -1,9 +1,32 @@
 # Cookbook — battle and mechanics
 
+Start with a data change before adding a callback. Random battle results need a controlled inspection or repeated comparison.
+
+**Setup:** a working mod from [Getting Started](Getting-Started). Examples
+target **Red/local single-player** unless a recipe explicitly says otherwise.
+Use [Modding Basics](Modding-Basics) for syntax and [Glossary](Glossary) for
+unfamiliar terms. Save and restart after content edits. A validation pass and
+an in-game checkpoint are different checks.
+
+**Where code goes:** insert Lua fragments inside your existing
+`return function(mod) ... end` in `main.lua`. A complete-file label or named
+other file overrides that default. Do not paste a second entry function
+inside the first. Read the recipe's requirements before copying its code.
+For output, use [Read log output](Troubleshooting#read-log-output); for IDs,
+use [Find internal IDs](Troubleshooting#find-internal-ids).
+
 Hook contracts: [Reference: Hooks](Reference-Hooks); worked path:
 [Tutorial 10](Tutorial-10-New-Mechanic).
 
+<a id="r19"></a>
+
 ## R19 — Add a custom AI brain
+
+**Advanced callbacks. Before you paste:** Use a Red save before Brock and understand functions/loops. A brain chooses enemy actions; begin with the simple deterministic first-usable-move rule shown here.
+
+[Complete walkthrough / required concept](Tutorial-10-New-Mechanic).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -24,7 +47,15 @@ brains live in the `ai_classes` registry (`kind = "brain"`), named from
 a trainer's `aiClass`; the `battle.enemy_action` hook intercepts every
 trainer at once.
 
+<a id="r27"></a>
+
 ## R27 — React to a battle event
+
+**Events. Before you paste:** Start a battle and choose a move while watching terminal log output. The event reports a completed move-use action; the listener does not change damage.
+
+[Complete walkthrough / required concept](Concepts-Events-And-Hooks).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -38,7 +69,15 @@ Checkpoint: a log line per move. The full battle event set —
 `battle.damage_dealt`, `battle.fainted`, `pokemon.caught`, ... — is in
 [Reference: Events](Reference-Events).
 
+<a id="r28"></a>
+
 ## R28 — Wrap the damage hook
+
+**Hooks. Before you paste:** Read the hook contract first. `next(ctx)` runs the remaining calculation; this wrapper keeps both returned values and scales enemy damage.
+
+[Complete walkthrough / required concept](Concepts-Events-And-Hooks).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -53,7 +92,15 @@ Checkpoint: enemy hits land 20% harder; with the mod disabled the chain
 is empty and numbers are vanilla. Return both values — the second is
 `{ crit, typeMult }`.
 
+<a id="r29"></a>
+
 ## R29 — Add a status condition
+
+**Advanced mechanics. Before you paste:** Create a move effect that inflicts CURSE as described below. Registering the status alone does not apply it to anyone. HUD means the battle information display.
+
+[Complete walkthrough / required concept](Tutorial-10-New-Mechanic).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -73,7 +120,15 @@ ticks residual damage each turn and shows CRS on the HUD. One record
 feeds the HUD, the catch math, and the turn loop
 (`src/battle/Status.lua`).
 
+<a id="r30"></a>
+
 ## R30 — Add a type + chart row
+
+**Basic Lua + mechanics. Before you paste:** Assign FAIRY to a move and use it on a Dragon target to exercise this matchup. The two registrations only define the type and matchup.
+
+[Complete walkthrough / required concept](Tutorial-10-New-Mechanic).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -85,7 +140,15 @@ Checkpoint: FAIRY hits Dragons super-effectively. `multiplier` is base
 10; bare ids are types (mind `PSYCHIC_TYPE`), `"A>B"` ids are matchup
 rows — one registry holds both.
 
+<a id="r36"></a>
+
 ## R36 - Scale a battle sprite
+
+**Basic Lua + art. Before you paste:** Choose a species or an explicit image path. Battle-scale numbers multiply image dimensions; they are not Pokemon stats. Test the back sprite with that species in your party.
+
+[Complete walkthrough / required concept](Guide-Art-Pipeline).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -108,7 +171,13 @@ Anchoring and the send-out grow are handled for you
 (`src/battle/BattleState.lua` `resolveBattleScale`, `frontPlacement`,
 `backPlacement`).
 
+<a id="r38"></a>
+
 ## R38 — Gen-2-like ruleset toggles
+
+**Advanced mechanics. Before you paste:** This copies the existing ruleset and registers a selectable variant. Choose CLEAN in Options after loading; registration alone does not select it.
+
+[Complete walkthrough / required concept](Tutorial-10-New-Mechanic).
 
 `rulesets` accept unknown fields. Ship a derived ruleset (see
 `example_weather`) and gate quirks the engine already reads:
@@ -120,6 +189,8 @@ Anchoring and the send-out grow are handled for you
 | `critUsesBaseSpeed` | true | true |
 | `enemyUnlimitedPP` | true | false |
 | `hyperBeamSkipRechargeOnKO` | true | false |
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -138,7 +209,15 @@ Checkpoint: pick `CLEAN` in Options → RULESET; enemies spend PP, 1/256
 misses are gone, and Hyper Beam always recharges. Type-chart Gen-2 fixes
 go through `mod.content.type_chart` separately.
 
+<a id="r39"></a>
+
 ## R39 — Shiny indicator overlay
+
+**Advanced rendering. Before you paste:** DV means determinant value. The marker only appears for a creature whose DVs satisfy the shiny check; ordinary encounters are not a dependable immediate test.
+
+[Complete walkthrough / required concept](Guide-Save-Editor).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -155,12 +234,20 @@ end)
 Checkpoint: a gift / stationary / fishing mon with shiny DVs shows the
 marker; random grass encounters almost never will (Gen 1 DV odds).
 
+<a id="r49"></a>
+
 ## R49 — Pick Pokémon sprites on the fly
+
+**Advanced outline. Before you paste:** This is only the rendering half of a skin selector. Supply the named PNGs and your own supported way to store/read a creature's skin choice; no picker or persistence is created here.
+
+[Complete walkthrough / required concept](Reference-Hooks).
 
 Content freezes after load, so you cannot `pokemon:patch` a skin mid-
 session. Use `pokemon.sprite` (and `pokemon.icon` for the party menu):
 
-<!-- snippet: run -->
+**Advanced rendering excerpt — supply the skin state and assets first.**
+
+<!-- snippet: illustrative -->
 ```lua
 -- store the player's pick on the mon somehow (mod.save, a link_fields
 -- bag field, nickname tag, …); this example reads mon.skin
@@ -182,11 +269,18 @@ end)
 ```
 
 Checkpoint: after setting `mon.skin = "alt"`, the summary / dex / battle
-pics and party icon all show the alt art without restarting. Battle pics
+pics and party icon use the alternate art wherever the hook receives that
+Pokemon instance. Views without a `ctx.mon` fall back to the normal art. Battle pics
 resolve when the battler is built — switch out and back (or start a new
 fight) to refresh mid-battle.
 
+<a id="r50"></a>
+
 ## R50 — Swap the player's trainer art
+
+**Art or advanced hooks. Before you paste:** Choose one route: fixed original PNGs, paths for an authored hero, or a saved outfit selection. Each still lives in a valid mod folder with a manifest.
+
+[Complete walkthrough / required concept](Guide-Art-Pipeline).
 
 The player's own pics are three assets: the battle back pic
 (`battle/redb.png`), the catch tutorial's old man (`battle/oldmanb.png`),
@@ -205,6 +299,8 @@ mods/my_mod/overrides/trainer_card/red.png
 hero points [`field.playerPics`](Reference-Registries#field) at it
 instead — no dependency on the vanilla path layout:
 
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
+
 <!-- snippet: run -->
 ```lua
 mod.content.field:patch("playerPics", {
@@ -216,6 +312,8 @@ mod.content.field:patch("playerPics", {
 **Per-save or conditional.** `field` freezes after load, so a pic that
 follows an outfit / gender / story choice goes through the
 [`player.sprite`](Reference-Hooks) hook, which stays live:
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -233,6 +331,8 @@ any height grounds correctly with no offsets to tune. To draw it at
 another size, register *your* path (not the vanilla one) in
 `battle_sprite_scales`:
 
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
+
 <!-- snippet: run -->
 ```lua
 mod.content.battle_sprite_scales:register("hero_back", {
@@ -246,10 +346,18 @@ intro, stands with its feet on the text box, and clears on "Go!". The
 trainer card and Hall of Fame show the new front pic. Setting the outfit
 key mid-game changes the pic from the next battle on.
 
+<a id="r53"></a>
+
 ## R53 - Gen-2-style battle QoL toggles
+
+**UI hooks. Before you paste:** These convenience hooks target Gen 1. Catch a species before testing its owned marker; the flag is not shown for every wild encounter.
+
+[Complete walkthrough / required concept](Reference-Hooks).
 
 Three opt-in presentation hooks default to vanilla (`false`) and turn on
 per frame when a wrapper says so:
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -273,7 +381,13 @@ by the name; LEFT/RIGHT hop columns in the move list and the in-battle
 party menu. All three are Gen 1 call sites only for now
 ([Reference: Hooks](Reference-Hooks#gen-1-only-hooks)).
 
+<a id="r56"></a>
+
 ## R56 — Color a trainer portrait, and give one party a real name
+
+**Basic Lua + art. Before you paste:** Use the Gen 1 trainer class shown. Party indexes identify different teams in that class, not positions within one team.
+
+[Complete walkthrough / required concept](Guide-Art-Pipeline).
 
 Gen 1 trainers are a class and nothing else: one portrait, one palette
 picked by the battle intro (the hardware's `MEWMON` row), and one name for
@@ -282,6 +396,8 @@ every party the class fights. Two record fields lift both limits.
 **A palette of your own.** `trainers.palette` takes a `palettes` id, the
 same per-record override species already carry, and wins over both
 `paletteSource` and the `MEWMON` fallback:
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -300,6 +416,8 @@ that flag skips the GBC/SGB quantize and draws the PNG as authored.
 **A name per party.** `trainers.partyNames` maps a party index to a
 personal name, the `[class] [name]` split Gen 2 has and Gen 1 does not.
 Sparse is fine — an index with no entry keeps the bare class name:
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua

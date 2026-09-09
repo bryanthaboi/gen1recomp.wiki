@@ -4,16 +4,45 @@ A translation is an ordinary content mod. It needs no engine changes and no
 special permissions: it registers a glyph page, a charmap, and a pile of
 strings, exactly like any other mod registers a species or a song.
 
-Start by generating one:
+## First workflow: translate one string
+
+This path is for translators who want to edit text before working on a custom
+font. From the engine repository root, run:
+
+The generated mod keeps its complete manifest at
+`mods/francais/manifest.json`, its entry file at `mods/francais/main.lua`, and
+catalogs under `mods/francais/lang/`; see the [manifest
+reference](Reference-Manifest) when adding fields by hand.
 
 ```sh
-python3 tools/modkit.py translation francais --language "Francais" --base imported
+python3 tools/modkit.py translation francais --language "Francais" \
+  --base imported --pixel-font
 ```
 
-That writes `mods/francais/` with every translatable string in the game as
-an empty catalog, plus `mods/francais-worksheet/` holding the English to
-translate from. Read the generated `TRANSLATING.md` first; this page is the
-background it assumes.
+Read the generated `mods/francais/TRANSLATING.md` first. The command creates
+empty catalogs under `mods/francais/lang/` and a separate
+`mods/francais-worksheet/` containing the source text to translate. Keep the
+worksheet outside the mod because the package includes everything under the
+mod directory.
+
+Open one catalog, replace one empty value, and run the game with the
+translation mod enabled. The `--pixel-font` option uses the bundled font so
+this first text-only test does not require a glyph sheet. If the text does
+not change, confirm that the catalog entry is non-empty, the mod is enabled
+for the selected game, and the key matches the generated catalog.
+
+After the in-game check, run these from the same repository root:
+
+```sh
+python3 tools/modkit.py validate francais --base imported
+python3 tools/modkit.py lint francais
+python3 tools/modkit.py pack francais -o francais-1.0.0.modpkg
+```
+
+`validate` checks that the mod loads, `lint` checks the distributable content,
+and `pack` writes a package after its gates pass. Use the first reported file
+and line to repair a failure, then rerun that command. Add a glyph page only
+when the bundled font cannot display the characters you need.
 
 ## The two kinds of string
 
@@ -38,6 +67,8 @@ byte sequences to glyph codes. The vanilla pages sit at `$60` and `$80`.
 Anything from `0x100` up is free, so a new alphabet is *added* rather than
 swapping one out:
 
+**Example status: illustrative insertion; place this registration in your mod's complete `main.lua` beside the manifest.**
+<!-- snippet: illustrative -->
 ```lua
 mod.content.font:register("kana", {
   image = "assets/font/kana.png",
@@ -67,6 +98,8 @@ they read best rather than where English happened to fit.
 
 To change how much fits, restyle the box:
 
+**Example status: illustrative insertion; add this patch to the same `main.lua` that registers your translation.**
+<!-- snippet: illustrative -->
 ```lua
 mod.content.field:patch("theme", { textBox = { maxCols = 16 } })
 ```
@@ -78,6 +111,8 @@ page with a non-default `advance` re-measures rather than overflowing.
 
 Some engine sources carry `%s` or `%d`:
 
+**Example status: illustrative insertion; keep this override in the translation mod's `main.lua`.**
+<!-- snippet: illustrative -->
 ```lua
 mod.content.strings:override("Wild %s\nappeared!", "Un %s\nsauvage apparait !")
 ```
@@ -95,6 +130,8 @@ will not crash a battle, but it will not show your text either.
 Species, move, item and trainer-class names are fields on their records, so
 they are patched rather than overridden:
 
+**Example status: illustrative insertion; add this record patch to the complete translation mod.**
+<!-- snippet: illustrative -->
 ```lua
 mod.content.pokemon:patch("BULBASAUR", { name = "BULBIZARRE" })
 ```
@@ -107,6 +144,8 @@ room; the vanilla ones are three glyphs.
 The naming screen's letter grid is a hook, so a translation can replace the
 alphabet without replacing the screen:
 
+**Example status: illustrative insertion; add this hook to the complete translation mod after the glyph setup.**
+<!-- snippet: illustrative -->
 ```lua
 mod.hooks:on("ui.naming.grid", function(base, ctx)
   return ctx.lower and MY_LOWER or MY_UPPER
@@ -158,3 +197,11 @@ block at the end of the catalog rather than deleting your work.
 - [[Guide-Art-Pipeline]] for how glyph pages sit alongside the other art
 - [[Reference-Registries]] for `strings`, `text`, `font`
 - [[Reference-Hooks]] for `ui.naming.grid`
+
+## Check and recover
+
+The first successful checkpoint is one translated catalog entry visible in the
+game, followed by a package that passes `validate`, `lint`, and `pack`. If a
+catalog or glyph change fails, restore the previous catalog or remove only the
+new glyph registration, then rerun the first failing command from the engine
+root.

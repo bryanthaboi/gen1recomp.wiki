@@ -1,102 +1,124 @@
 # Tutorial 05 — New move
 
-**Goal.** Add a damaging special move with a custom secondary effect and a
-sound.
+**Make:** Give Abra a new attack that can lower its target's Defense after hitting.
 
-**Prerequisites.** Tutorial 04;
-[Reference: Registries](Reference-Registries) (`moves`, `move_effects`).
+**Before you start:** Intermediate. Complete [Tutorial 02](Tutorial-02-Balance-Patch). Read the short callback explanation in [Modding Basics](Modding-Basics). You need a practice Abra below level 10.
 
-**Files created.**
+**Game:** Red, local single-player. Use a practice save for experiments. If file creation is new to you, start with [Tutorial 00](Tutorial-00-Your-First-Change); unfamiliar words are in the [Glossary](Glossary).
+
+## 1. Set up the files
+
+Create a new `tutorial_05` folder in [your mod location](Getting-Started#where-mods-live). Disable earlier tutorial mods for this exercise. The starting state is this empty folder; the finished state is all the files below.
+
+This is a mod folder, not the engine root. Do not replace the engine's own `main.lua`. Preserve filenames and avoid an extra `.txt` extension.
+
+**Finished folder layout:**
 
 ```text
-mods/tutorial_05_move/
-├── manifest.json
-└── main.lua
+mods/tutorial_05/
+  main.lua
+  manifest.json
 ```
 
-## Steps
+Each link opens a complete file you can save at the matching path. The JSON and Lua are also printed in full below; do not append them to another lesson's entry function.
 
-1. **Register the effect first.** Move effects are records the battle
-   engine dispatches on — vanilla's own effects are registrations in the
-   same registry (`src/battle/MoveEffects.lua`):
+| File in this mod | Complete example |
+|---|---|
+| `main.lua` | [Download main.lua](https://raw.githubusercontent.com/wiki/bryanthaboi/gen1recomp/examples/tutorial-05/finished/main.lua) |
+| `manifest.json` | [Download manifest.json](https://raw.githubusercontent.com/wiki/bryanthaboi/gen1recomp/examples/tutorial-05/finished/manifest.json) |
 
-   <!-- snippet: run -->
-   ```lua
-   return function(mod)
-     mod.content.move_effects:register("MODBEAM_EFFECT", {
-       kind = "secondary",
-       run = function(ctx)
-         -- ~1 in 3: drop the target's defense a stage
-         if ctx.rng(0, 255) < 85 then
-           ctx.changeStage(ctx.target, "defense", -1)
-         end
-       end,
-     })
-   end
-   ```
+## 2. Describe the mod
 
-   `kind` is `"primary"` (replaces the damage step), `"secondary"` (runs
-   after damage lands), or `"full"` (steered from inside the damage
-   pipeline). The `ctx` facade is the supported surface: `ctx.user`,
-   `ctx.target`, `ctx.move`, `ctx.rng`, `ctx.say(text)`,
-   `ctx.anim(name)`, `ctx.damage(who, amount)`,
-   `ctx.inflict(who, statusId, opts)`,
-   `ctx.changeStage(who, stat, delta)` — everything else in the battle
-   state is engine-internal and may break. Outcome: `modkit validate`
-   accepts the record.
+**Complete file — replace `tutorial_05/manifest.json`:**
 
-2. **Register the move.**
+```json
+{
+  "id": "tutorial_05",
+  "name": "Tutorial 05",
+  "version": "1.0.0",
+  "entry": "main.lua",
+  "api": 2,
+  "games": [
+    "red"
+  ]
+}
+```
 
-   <!-- snippet: run -->
-   ```lua
-   mod.content.moves:register("MODBEAM", {
-     id = "MODBEAM", name = "MODBEAM",
-     type = "PSYCHIC_TYPE", category = "special",
-     power = 80, accuracy = 90, pp = 10,
-     effect = "MODBEAM_EFFECT",
-   })
-   ```
+`id` is the stable internal name, `name` is the label in MODS, and `entry` tells the loader which Lua file to open. `games` limits these examples to Red. Keep commas between JSON fields and no comma after the last field.
 
-   `category` states the physical/special/status split explicitly
-   instead of relying on the Gen 1 type-based guess. Note the type id:
-   the psychic *type* is `PSYCHIC_TYPE` (the move named PSYCHIC owns the
-   bare name). Outcome: the move validates, and its `effect` reference
-   resolves in the post-merge pass.
+## 3. Write the change
 
-3. **Teach it.** Give your species from tutorial 03 the move, or patch a
-   vanilla learnset with a wrapper:
+**Complete file — replace `tutorial_05/main.lua`:**
 
-   <!-- snippet: run -->
-   ```lua
-   mod.content.pokemon:patch("ABRA", {
-     learnset = { __append = { { level = 10, move = "MODBEAM" } } },
-   })
-   ```
+<!-- snippet: run -->
+```lua
+return function(mod)
+  mod.content.move_effects:register("TUTORIAL_BEAM_EFFECT", {
+    kind = "secondary",
+    run = function(ctx)
+      if ctx.rng(0, 255) < 85 then
+        ctx.changeStage(ctx.target, "defense", -1)
+      end
+    end,
+  })
+  mod.content.moves:register("TUTORIAL_BEAM", {
+    id = "TUTORIAL_BEAM", name = "TUTORIAL BEAM", type = "PSYCHIC_TYPE",
+    category = "special", power = 80, accuracy = 90, pp = 10,
+    effect = "TUTORIAL_BEAM_EFFECT",
+  })
+  mod.content.pokemon:patch("ABRA", {
+    learnset = { __append = { { level = 10, move = "TUTORIAL_BEAM" } } },
+  })
+end
+```
 
-   Outcome: Abra learns MODBEAM at 10 and it deals special-side damage in
-   battle; roughly one hit in three drops defense.
+## Understand what you wrote
 
-4. **Give it a sound.** Register an `sfx` def and name it from the move's
-   `anim` field, or simply reuse a vanilla battle animation id. Sound
-   defs are shape-dispatched — `{ file = ... }` for an audio file, a chip
-   program for authenticity ([Audio Authoring](Guide-Audio-Authoring)).
+The `moves` record names the attack, sets its battle values, and points to an effect ID. The effect is registered separately in `move_effects`; its `run` function is a **callback**, which the engine calls when that part of the attack happens.
+
+`kind = "secondary"` runs the effect after the attack's main damage step. The callback receives `ctx`, the current battle information and helper functions. `ctx.target` is the defending battler, and `ctx.changeStage` changes one of its temporary battle stat stages.
+
+`ctx.rng(0, 255) < 85` chooses 85 of 256 possible results, approximately a one-in-three chance. Use the engine's supplied random function so the effect follows the battle's random sequence. Not every successful hit will lower Defense.
+
+The species patch adds the move to Abra's level-10 learnset. It does not instantly teach every existing Abra: a Pokémon must level through that point. An Abra already above level 10 needs a fresh setup or a separate teaching mechanism.
+
+`PSYCHIC_TYPE` is the engine's exact Psychic type ID. The display name PSYCHIC is not a substitute in this field. This example uses existing battle audio; registering a new move does not require inventing a sound ID.
+
+## 4. Load and check it
+
+Save every file, restart the app, enable the mod for **Red** in the launcher's **MODS** panel, and launch. Resolve any load error before checking gameplay. [Troubleshooting](Troubleshooting#find-the-error) shows where errors appear. With default desktop bindings, A is Z/Enter/Space, B is X/Backspace, and Start is Escape/keypad Enter; use your configured controls if different.
+
+### Optional source-checkout validation
+
+If you have Python 3, LuaJIT, and the engine source with Red imported, open a terminal in the **engine root containing `tools/`**. For a mod installed in that checkout's `mods` directory, run:
+
+```sh
+python3 tools/modkit.py validate tutorial_05 --base imported
+```
+
+If you saved it elsewhere, replace the mod ID with the quoted full path to its folder. A validation error identifies a file or content rule to fix; a pass means you can continue to the in-game checks. It does not prove rendering, sound, or the entire playthrough works. Packaged-app users can use MODS errors and the checkpoints without setting up these command-line tools.
 
 ## Checkpoint
 
-MODBEAM lands special-category damage (check against a high-Defense,
-low-Special target), and the defense drop message appears across several
-uses. Disable the mod: Abra's learnset and the move list are vanilla.
+1. Obtain an Abra below level 10, or use the [Save Editor](Guide-Save-Editor) to create a level-9 Abra on a practice save with the mod enabled.
+2. Raise it from level 9 to 10 in game. If training Abra with Teleport is awkward, put it first, switch to another party member during a wild battle, and win so Abra receives experience. A Rare Candy on the practice save is another way to cross the level boundary.
+3. Confirm Abra learns **TUTORIAL BEAM**. Enter another wild battle and select it. It should deal damage as a special Psychic-type attack.
+4. Try it across several surviving targets to observe the Defense reduction. A miss, a defeated target, or a hit without the secondary effect is not a syntax failure.
+5. For exact loaded values, use [the developer console](Troubleshooting#optional-developer-console) to inspect `data.moves.TUTORIAL_BEAM.power` (80) and `.pp` (10).
 
 ## Common pitfalls
 
-- **Omitting `category`.** The engine falls back to the type-based Gen 1
-  split; be explicit so a later type addition cannot reclassify your
-  move.
-- **Touching `BattleState` internals from `run`.** The `ctx` facade is
-  the promise; raw battle fields are not. A handler that throws is
-  pcall-isolated and logged against your mod — the battle continues.
-- **Effect id collisions.** `register` on an existing effect id
-  (`SLEEP_EFFECT`, ...) collides with the engine's own registration;
-  use a new id, or `override` deliberately.
+| What you see | What to check |
+|---|---|
+| My Abra does not have the move | Restart after enabling, then level a below-10 Abra through level 10. Existing higher-level party members are not automatically retaught. |
+| Defense does not drop each hit | The effect has an approximately one-in-three chance and requires an appropriate surviving target. |
 
-Next: [Tutorial 06 — NPC and Dialogue](Tutorial-06-NPC-And-Dialogue).
+For syntax, missing-file, and restart problems, use [Troubleshooting](Troubleshooting). Compare the whole finished file before changing several things at once.
+
+## Undo and continue
+
+Keep the practice save and its matching mod files together. Saves can contain this example's custom content or progress. To compare with vanilla Red, disable the mod, restart, and open a separate unmodified practice slot. Do not overwrite the only copy of a modded save while its content is disabled. [Save recovery](Troubleshooting#save-recovery) explains backups.
+
+[Events and Hooks](Concepts-Events-And-Hooks) explains callbacks more broadly. [Tutorial 10](Tutorial-10-New-Mechanic) uses a move effect to apply a new status condition.
+
+Return to the [tutorial index](Tutorials) to choose the next lesson.

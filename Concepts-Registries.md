@@ -7,9 +7,25 @@ loads, then folded into the live data once, at the merge boundary described
 in [Lifecycle](Concepts-Lifecycle). The catalog itself — every registry's
 merge semantics, `Data` target, and value schema — lives in one place,
 `src/mods/Schemas.lua`, and the [registry reference](Reference-Registries)
-is written from it, so the docs cannot drift from the engine.
+is generated from it. Regenerate the reference after changing the schema so
+the committed documentation stays aligned with the engine.
 
-## The five verbs
+## Choose the operation first
+
+Choose by the result you want, before reading the exact schema:
+
+| You want to | Use | Why |
+|---|---|---|
+| Change one or a few fields on an existing record | `patch` | keeps fields you did not mention |
+| Add a record with a new id | `register` | requires the new record's required fields |
+| Replace an existing record as a whole | `override` | deliberately discards the old record before applying yours |
+| Make a record unavailable | `remove` | leaves a tombstone so consumers treat the id as absent |
+| Inspect the merged result | `get` or `each` | includes base data and loaded mods |
+
+**Code placement:** call these methods from your mod entry file, before the
+merge phase. **Status:** the snippets below show the method shapes; adapt ids
+and fields to your mod. Start with [Choose a Registry](Choose-A-Registry) if
+you know the outcome you want but not the registry name.
 
 <!-- snippet: illustrative -->
 ```lua
@@ -50,6 +66,26 @@ Patch rules, in order:
 - `mod.DELETE` unsets a field:
   `patch("EEVEE", { evolutions = mod.DELETE })`.
 - Patches stack across mods in load order.
+
+### Two small merge examples
+
+A record field that is a dictionary keeps the keys you did not name:
+
+```text
+before: baseStats = { hp = 35, attack = 55, speed = 90 }
+patch:  baseStats = { attack = 70 }
+after:  baseStats = { hp = 35, attack = 70, speed = 90 }
+```
+
+A **plain list** means different things in the two registry families. In a
+record registry it replaces the existing list; use `__append` or `__prepend`
+when you want to retain it. In a deep registry it appends, because those
+registries combine one shared data tree:
+
+```text
+record registry: before { "TACKLE" }, patch { "GROWL" } -> { "GROWL" }
+deep registry:   before { "A" }, patch { "B" } -> { "A", "B" }
+```
 
 ## Merge semantics
 

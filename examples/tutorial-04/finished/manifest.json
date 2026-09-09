@@ -1,0 +1,10 @@
+{
+  "id": "tutorial_04",
+  "name": "Tutorial 04",
+  "version": "1.0.0",
+  "entry": "main.lua",
+  "api": 2,
+  "games": [
+    "red"
+  ]
+}

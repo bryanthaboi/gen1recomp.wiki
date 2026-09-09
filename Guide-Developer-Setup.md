@@ -4,6 +4,31 @@ Running from a source checkout, the optional developer data build, the
 test suites, and cache management. Players using the packaged app need
 none of this — see the repository README for the two-minute start.
 
+## Choose your route
+
+Use the packaged app if you only want to play or install mods. Use this page
+when you have a source checkout and want to run tests, rebuild imported data,
+or package a development build. You need Python 3 for setup and data tools,
+LÖVE 11.x to run the game, and a legally obtained ROM for importing game
+data. Keep the ROM outside version control.
+
+Run the commands below from the engine repository root: the folder containing
+`tools/`, `src/`, and `scripts/`. If you are following a guide from a wiki
+checkout, change directory to the engine checkout first. The setup script
+prints its next command; keep that terminal location for the rest of the
+workflow.
+
+### First run
+
+1. Put your ROM somewhere safe, then run the platform setup script below.
+2. Start the game with the printed `scripts/run` command.
+3. Add `POKEPORT_DEV=1` only when you are developing a mod.
+4. Run `scripts/test.sh --quick` before a longer test run.
+
+If setup reports that it cannot find Python, LÖVE, or the ROM, fix that
+requirement and run the same command again. The script creates `.venv/` and
+generated data under the checkout; these are working files, not mod content.
+
 ## Source checkout
 
 Requires LÖVE 11.x. Place your legally obtained US Red ROM in the
@@ -83,14 +108,21 @@ The content suite must end with `0 FAILURES`, the link suite with
 
 ## Deleting generated files (macOS)
 
+Use this only when you are intentionally rebuilding a cache. Close the game
+first and confirm the paths before running these commands: `rm -rf` permanently
+removes the generated files at those locations. It does not restore a missing
+ROM, so keep the original ROM available for the next launch.
+
 Each imported game keeps its own cache under the LÖVE save directory:
-`red/`, `blue/`, `yellow/`, and `gold/` each hold a `data/generated/`,
-an `assets/generated/`, and a `rom-cache.complete` marker.
+`red/`, `blue/`, `yellow/`, `gold/`, `silver/`, and `crystal/` each hold a
+`data/generated/`, an `assets/generated/`, and a `rom-cache.complete` marker
+when that game has been imported.
 
 ```sh
 rm -rf data/generated assets/generated
 cd "$HOME/Library/Application Support/LOVE/pokemon-love2d"
-rm -rf red blue yellow gold data/generated assets/generated rom-cache.complete
+rm -rf red blue yellow gold silver crystal data/generated assets/generated \
+  rom-cache.complete
 ```
 
 (The last three paths cover a pre-multi-game install's flat cache.) The
@@ -110,7 +142,8 @@ documented in the script header. Per-platform wrappers
 (`build_windows.ps1`, `build_switch.sh`, `build_xbox_uwp.sh`,
 `linux-arm64/build_appimage.sh`) live beside it.
 
-One Windows-specific asset: `gen1tls.dll`, the native TLS dialer that
+After a build, inspect `dist/` for the platform artifact named above. One
+Windows-specific asset: `gen1tls.dll`, the native TLS dialer that
 gives mods `love.system.tlsOpen`/`tls*` for `wss://` connections. CI
 builds it (`native/tls_dial/`) and `build.sh` bundles it into the
 Windows zip from `dist/native/win-x64/gen1tls.dll` (or `GEN1TLS_DLL`).
@@ -135,3 +168,11 @@ mods/            native mods (the example ships here)
 `docs/architecture.md` covers runtime details;
 `docs/behavior-porting-notes.md` carries formula provenance per pokered
 source file.
+
+## Check and recover
+
+The first run should create `.venv/` and imported data, then `scripts/test.sh
+--quick` should finish with its normal test summary and a zero exit status. If
+setup or a test fails, keep the printed error, fix the named prerequisite or
+test fixture, and rerun the same command from the engine root; delete generated
+cache directories only when intentionally rebuilding them.

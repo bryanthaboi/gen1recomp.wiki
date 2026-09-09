@@ -9,6 +9,24 @@ A cart carries no game data. It pins mods that live in their authors'
 own repos, exactly as the [mod index](Guide-Publishing) does, plus the
 presentation the launcher needs to draw the cartridge.
 
+## Player workflow
+
+1. Get the `.g1rcart` file for the cart version you want to play.
+2. In the launcher’s **Custom Carts** list, select **Import a cart** and
+   choose that file.
+3. Open the imported cart and select **Play**. Its saves are kept in the
+   cart’s own scope.
+4. If the cart reports a missing pin, select **Install required mods** and
+   retry after installation completes. If a pin cannot be downloaded, the
+   cart page explains the **Break the seal** option and marks the save as
+   modified; use that only when you understand the consequence.
+
+The launcher’s cart page is the player-facing source of truth. A **pin** is a
+specific mod release recorded by the cart. A **seal** controls whether the
+player can change the cart’s pinned set. A **sealed** custom cart is the
+approved bundle for link play; enabling loose mods beside it is a different
+state.
+
 ## The file
 
 One cart is one file, `<id>.g1rcart` (`CartManifest.EXT`,
@@ -142,3 +160,10 @@ The index entry's `repo` and `github` name **the cart's own repo**, not
 the repo of any mod it pins. The index refresh job reads that repo's
 releases to track the cart's version; pointed at a pinned mod's repo it
 would record the mod's version as the cart's.
+
+## Check and recover
+
+After **Import a cart**, the cart should appear in **Custom Carts** with its
+title and label, and **Play** should open that cart's save scope. If a pin is
+missing, use **Install required mods** and retry; preserve the seal and record
+the exact missing pin if installation still fails.

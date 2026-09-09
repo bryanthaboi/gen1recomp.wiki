@@ -4,6 +4,24 @@ The ground-truth record shapes mods write, the one naming rule that
 prevents the classic silent failure, and the two deep registries that hold
 the rules the engine used to hard-code.
 
+## Read a record before writing one
+
+A **record** is a Lua table of named fields. Its **id** is the internal name
+the engine and other records use to find it; its displayed `name` is what a
+player sees. For example, `"PIKACHU"` is an id, `baseStats` is a field, and
+`{ attack = 70 }` is a small table used as that field's value.
+
+| You are changing | Start with | Reason |
+|---|---|---|
+| A field on an existing game record | `patch(id, { field = value })` | retains the other fields |
+| A new record | `register(id, { ... })` | needs every required field |
+| A field's allowed values | [Reference: Registries](Reference-Registries) | it is the generated schema source of truth |
+
+Registry changes belong in the mod entry file and take effect when content
+merges; see [Lifecycle](Concepts-Lifecycle). This page uses Gen 1 shapes first.
+The Gold differences are collected in the comparison below instead of being a
+requirement for a Red/Blue/Yellow mod.
+
 ## camelCase discipline
 
 Base-data record fields are **camelCase**, exactly as the importer emits
@@ -183,6 +201,18 @@ shop stock is data), `nurse`, `pc`, `cableClub`.
 
 ## The same registries on Gold
 
+### Choose your target game
+
+| Your mod targets | What to read first |
+|---|---|
+| Red, Blue, or Yellow | the main record shape on this page |
+| Gold | the Gold subsection for the registry you use |
+| both | the shared registry name plus each generation's record shape |
+
+The registry name stays the same across generations. The target table or the
+record fields may differ, and a few registries have no destination in one
+generation. The following detail tells you which case applies.
+
 Registry names are one vocabulary across both generations; what changes per
 generation is where a write lands and, for some registries, the record shape
 (`src/mods/Schemas.lua`, the `Schemas.GEN2` / `Schemas.GEN1` routing tables).
@@ -209,6 +239,10 @@ Four cases:
   (`speciesOrder`, `itemOrder`, ...), and a write there replaces the key
   rather than deep-merging into it, because list position is the id a script
   byte resolves through.
+
+`link_fields` is a low-level cart protocol surface. It does not make a loose
+enabled mod eligible for player link play; use launcher link setup with either
+a vanilla cart or a sealed custom cart.
 
 A routed registry can also be generation-shaped: the same `register` /
 `patch` call validates against the booting generation's record schema, so a
@@ -240,6 +274,17 @@ live in [Reference: Registries](Reference-Registries); the migration story is
 A map's `objects` list is data like every other record — the shape the
 importer emits, and the shape a [`maps`](Reference-Registries#maps) patch
 appends to. One field carries the identity, `index`:
+
+| Kind | Stable across saves? | Safe as your saved key? | Where you get it |
+|---|---:|---:|---|
+| Mapped object | yes | yes | its map id and `objects[].index` |
+| Runtime object from `spawnNpc` | no | no | the id returned for this session |
+| Gen 1 script object number | not the cross-generation name | no | the map object's `index` |
+| Gold script object number | not the cross-generation name | no | `index + 1` in a Gen 2 script |
+
+Use the mapped object's `"<mapId>_obj_<index>"` id for per-object data in
+`mod.save`. The detailed rules below explain why runtime and script numbers do
+not replace that stable id.
 
 <!-- snippet: illustrative -->
 ```lua

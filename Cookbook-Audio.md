@@ -1,10 +1,33 @@
 # Cookbook — audio
 
-Def shapes and the full pipeline:
+Start by reusing a song (R06) or playing your own file (R07/R43). ChipAsm is a separate, advanced route.
+
+**Setup:** a working mod from [Getting Started](Getting-Started). Examples
+target **Red/local single-player** unless a recipe explicitly says otherwise.
+Use [Modding Basics](Modding-Basics) for syntax and [Glossary](Glossary) for
+unfamiliar terms. Save and restart after content edits. A validation pass and
+an in-game checkpoint are different checks.
+
+**Where code goes:** insert Lua fragments inside your existing
+`return function(mod) ... end` in `main.lua`. A complete-file label or named
+other file overrides that default. Do not paste a second entry function
+inside the first. Read the recipe's requirements before copying its code.
+For output, use [Read log output](Troubleshooting#read-log-output); for IDs,
+use [Find internal IDs](Troubleshooting#find-internal-ids).
+
+Audio definition formats and the full workflow:
 [Guide: Audio Authoring](Guide-Audio-Authoring); worked path:
 [Tutorial 09](Tutorial-09-Custom-Music).
 
+<a id="r06"></a>
+
 ## R06 — Retarget a map's music
+
+**First change. Before you paste:** A working mod. This reuses an imported song, so no new audio file is needed. Enter Pallet Town after restarting and listen.
+
+[Complete walkthrough / required concept](Tutorial-09-Custom-Music).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -15,19 +38,35 @@ Checkpoint: Pallet Town plays the Route 1 theme. `map_songs` maps map id
 to a `music` id; a new song registered through `music` slots in the same
 way.
 
+<a id="r07"></a>
+
 ## R07 — Replace one SFX with a file
+
+**Basic Lua. Before you paste:** Put your original sound at `assets/save.ogg` inside the mod. SFX means sound effect. Test by saving after the file loads.
+
+[Complete walkthrough / required concept](Guide-Audio-Authoring).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
 mod.content.sfx:override("Save", { file = mod.assets:path("assets/save.ogg") })
 ```
 
-Checkpoint: saving plays your sound; every other SFX stays chip-synthed.
-Defs are shape-dispatched per id — replacing one never touches the rest.
+Checkpoint: saving plays your sound; other sound effects keep their original sound.
+This replacement applies only to the sound named `Save`.
 A def that fails to load is skipped with a mod-attributed log line when
 its cue fires.
 
+<a id="r26"></a>
+
 ## R26 — Author a chiptune (ChipAsm)
+
+**Advanced audio. Before you paste:** This needs the supported ChipAsm module and imported base audio. It builds a chip program, not an audio file; test Pallet Town after loading it.
+
+[Complete walkthrough / required concept](Guide-Audio-Authoring).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -53,10 +92,18 @@ Checkpoint: an authentic GB channel program plays with no audio file in
 the mod. `src.audio.ChipAsm` is a supported require; the event
 vocabulary is in [Audio Authoring](Guide-Audio-Authoring).
 
+<a id="r43"></a>
+
 ## R43 — CD-quality map soundtrack (file-backed)
+
+**Basic Lua + audio. Before you paste:** Supply both `assets/pallet_intro.ogg` and `assets/pallet_loop.ogg` in the mod. The first is an intro; the second is the repeating section.
+
+[Complete walkthrough / required concept](Guide-Audio-Authoring).
 
 MSU protocol is not implemented; streamed `{ file, loopFile }` songs are
 the supported path for CD-quality replacements:
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -69,7 +116,15 @@ mod.content.music:override("Music_PalletTown", {
 Checkpoint: Pallet Town plays your OGG; other maps stay chip. Pair with
 `music.select` if you need contextual swaps.
 
+<a id="r44"></a>
+
 ## R44 — Distance / indoor music volume
+
+**Hooks. Before you paste:** Enter a Pokemon Center. This example halves its music volume; a gradual distance ramp would require your own position-based calculation.
+
+[Complete walkthrough / required concept](Guide-Audio-Authoring).
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -85,11 +140,19 @@ end)
 Checkpoint: centers are quieter; the hook re-runs every frame while
 wrapped so tile-distance ramps work too (`ctx.x` / `ctx.y`).
 
+<a id="r55"></a>
+
 ## R55 — Give a species or a trainer its own battle theme
+
+**Basic Lua + audio. Before you paste:** Provide `assets/legend.ogg`. The species example applies to a wild Mewtwo; the trainer example applies to Giovanni's trainer class.
+
+[Complete walkthrough / required concept](Guide-Audio-Authoring).
 
 Battle music normally comes from the kind alone (wild / trainer / gym /
 final). Two record fields override it for one opponent, both taking a
 `music` id, so a legendary can fight to its own track:
+
+**Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
 <!-- snippet: run -->
 ```lua
@@ -110,6 +173,8 @@ stays kind-based either way.
 
 On Gold the same two fields work, spelled the same way — the trainer one
 lives on the trainer **class** record:
+
+**Outline / alternative — read the requirements above; this is not a complete mod.**
 
 <!-- snippet: illustrative -->
 ```lua
