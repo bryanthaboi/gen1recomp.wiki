@@ -1,4 +1,4 @@
-# Tutorial 02 — Balance patch
+# Tutorial 02: Balance patch
 
 **Make:** Set Tackle's power and accuracy, change Pidgey's base Speed, and edit Brock's party.
 
@@ -29,7 +29,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 2. Describe the mod
 
-**Complete file — replace `tutorial_02/manifest.json`:**
+**Complete file: replace `tutorial_02/manifest.json`:**
 
 ```json
 {
@@ -48,7 +48,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 3. Write the change
 
-**Complete file — replace `tutorial_02/main.lua`:**
+**Complete file: replace `tutorial_02/main.lua`:**
 
 <!-- snippet: run -->
 ```lua

@@ -1,12 +1,20 @@
 # Script command reference
 
-The verbs available in script rows — map scripts, quest scripts, cutscenes.
+The verbs available in script rows - map scripts, quest scripts, cutscenes.
 A script is an array of rows; each row is `{ "verb", arg1, arg2, ... }`.
 Implementation and per-verb porting notes: `src/script/Commands.lua`. All
 of these are records in the `commands` registry, registered by the engine
 under the owner `engine`, so a mod adds a verb with
 `mod.commands:register(verb, fn)` and replaces one with
 `mod.content.commands:override(verb, fn)`.
+
+**Generations.** This page is the Gen 1 (Red, Blue, Yellow) verb set. Gold,
+Silver and Crystal run cart script bytecode in their own VM, and the Gen 3
+games run theirs, so the engine verbs below are not rows there. What does
+carry across: a verb a mod registers resolves on all three generations
+([Registering your own verb](#registering-your-own-verb)), and
+[Portable API 3](Concepts-Portable-API-3) mods get a common verb set that
+the engine adapts per game ([Portable script verbs](#portable-script-verbs)).
 
 ## Find the command family
 
@@ -37,7 +45,7 @@ A handler is `fn(ctx, ...)`; returning a string jumps to that label
 
 Check-style verbs set `ctx.lastCheck`; `jump_if_true` / `jump_if_false`
 branch on it. `choice` also sets `ctx.lastChoice = { index, label }`.
-Use `label` rows as jump targets — never absolute row numbers, which break
+Use `label` rows as jump targets - never absolute row numbers, which break
 when a row is inserted.
 
 ### Trace one small branch
@@ -92,6 +100,7 @@ local rows = {
 | `jump` | `target` | unconditional jump to a label |
 | `jump_if_true` / `jump_if_false` | `target` | branch on `lastCheck` |
 | `wait` | `frames` | block for n frames |
+| `wait_sound` | | block until the last `play_sound` effect has finished (capped by a ceiling) |
 | `wait_flag` | `flagName, timeoutFrames` | yield until the flag sets; `lastCheck` false on timeout. The sync primitive for parallel scripts |
 | `run_parallel` | `rowsOrRef, opts` | start a background script (bounded slots) and continue; `rowsOrRef` is a row array or `"MAP_ID/name"` naming a `map_scripts` `scripts` entry |
 
@@ -104,8 +113,12 @@ local rows = {
 | `check_item` | `itemId` | `lastCheck` = bag has one |
 | `give_item` | `itemId, count, gotText` | add to bag with the received jingle; `gotText = false` when the script shows its own text |
 | `take_item` | `itemId, count` | remove from bag |
-| `give_money` | `amount` | add money |
+| `give_money` | `amount` | add money (clamped at 0) |
+| `check_money` | `amount` | `lastCheck` = the player has at least `amount` |
+| `take_money` | `amount` | remove money (floors at 0) |
+| `take_coins` | `amount` | remove Game Corner coins (floors at 0) |
 | `set_field` | `key, value` | scratch state outside the flag namespace; `"mod:key"` routes to the owning mod's `save.modData` |
+| `set_option` | `key, value` | write `save.options[key]` (the Champion's Room idiom) |
 
 ## Battles and mons
 
@@ -117,6 +130,7 @@ local rows = {
 | `check_battle_result` | `"win"\|"lose"\|"run"\|"caught", ...` | `lastCheck` = result is any of the given |
 | `give_pokemon` | `species, level, skipNickname` | gift mon; emits the mutable `pokemon.before_give` first; `lastCheck` false when party and boxes are full. `skipNickname = true` suppresses the nickname prompt for callers that name the gift themselves |
 | `save_end_battle_text` | `textId` | stash the after-battle line the next scripted battle shows on defeat, with `{PLAYER}`/`{RIVAL}` expanded |
+| `set_catch_rate` | `slot, value` | set the `catchRate` of the party mon in a one-based slot |
 | `heal_party` | | full heal |
 | `trade` | `tradeIndex, doneFlag` | an in-game NPC trade |
 | `old_man_demo` | | the Viridian catch tutorial |
@@ -137,6 +151,7 @@ local rows = {
 | `march_in_place` | `objIndex, on` | toggle walk-in-place; non-blocking |
 | `face` | `dir` | face the scripted NPC |
 | `face_player` | | scripted NPC faces the player |
+| `no_npc_face_player` | `on` | stop (or restore) NPCs turning to face the player while a script runs |
 | `face_object` | `objIndex, dir` | face an arbitrary object |
 | `face_npc` | | player faces the scripted NPC |
 | `face_player_dir` | `dir` | force the player's facing |
@@ -145,6 +160,7 @@ local rows = {
 | `remember_outdoor` | `mapId, x, y` | set `save.lastOutdoor`, the Dig / Escape Rope / blackout return point |
 | `show_object` / `hide_object` | `mapId, objName` | persistent object toggles |
 | `replace_block` | `bx, by, blockId` | the Cut-tree / card-key-door idiom |
+| `ss_anne_departs` | | the S.S. Anne leaves the Vermilion dock; foreground, blocks until it finishes |
 | `set_tile_anim` | `anim \| false` | override the tileset animation until the next map change |
 | `pan_camera` | `dx, dy, frames` or `"reset"` | offset the camera by cells (blocking) |
 | `fade` | `dir, frames` | screen fade |
@@ -155,6 +171,7 @@ local rows = {
 |---|---|---|
 | `play_sound` | `soundId` | one-shot SFX |
 | `play_cry` | `species` | a cry; a following `show_text` waits for it |
+| `engage_music` | `songId` | arm the trainer-engage song for the next scripted trainer battle |
 | `play_music` | `songId, opts` | switch music now; `opts.keep` survives the next warp |
 | `play_once` | `songId` | one-shot jingle (`Music_PkmnHealed` idiom); blocks until it finishes, then the map theme resumes |
 | `play_default_music` | | resume the current map's own theme after a cutscene override, keeping the bike/surf substitution rules |
@@ -174,6 +191,61 @@ no-ops or fall back sensibly.
 | `spawn_pikachu_follower` | | spawn the Pikachu follower on the current map |
 | `pikachu_make_way` | | Oak's Lab Pikachu step-aside movement; a no-op without a Yellow follower |
 
+## Portable script verbs
+
+`mod.world:queueScript(rows, { onDone = fn })` is the one script entry point
+that works on every generation for a `"api": 3` mod
+([Portable API 3](Concepts-Portable-API-3)). Rows are `{ verb, arg... }`.
+The whole list is validated before the first row runs: a bad row, a missing
+native adapter or an unknown ID refuses the list with `nil, reason` and
+nothing executes. At most 1024 rows. `onDone(ok, reason)` fires once;
+queueing a new list replaces the running one.
+
+Aliases: `text` is `show_text`, `setflag` is `set_flag`, `clearflag` is
+`clear_flag`.
+
+**Common verbs** (Gen 1, Gen 2, Gen 3), with the Gen 1 argument shapes above:
+
+| Group | Verbs |
+|---|---|
+| Flow | `label`, `jump`, `jump_if_true`, `jump_if_false`, `end`, `wait`, `wait_flag` |
+| Checks | `check_flag`, `check_item`, `check_money`, `check_dex_owned`, `check_battle_result` |
+| State | `set_flag`, `clear_flag`, `set_field`, `set_option`, `give_money`, `take_money`, `take_coins`, `give_item`, `take_item`, `heal_party`, `mark_seen`, `give_pokemon` |
+| Dialogue | `show_text`, `ask`, `choice` |
+| World | `warp`, `move_player`, `move_npc`, `move_npc_to`, `face`, `face_object`, `face_npc`, `face_player`, `face_player_dir`, `place_npc`, `show_object`, `hide_object`, `replace_block` |
+| Battle and shops | `start_battle`, `static_battle`, `open_mart` |
+| Audio | `play_sound`, `play_music`, `stop_music`, `play_cry`, `play_once`, `text_sound`, `wait_sound`, `engage_music`, `fade_music`, `play_default_music`, `remember_outdoor` |
+
+**Adapted verbs** exist on Gen 2 and Gen 3 through an engine adapter:
+
+| Verb | Gen 1 | Gen 2 | Gen 3 |
+|---|---|---|---|
+| `emote`, `fade`, `walk_npc`, `text_opts`, `push_screen`, `trade` | the Gen 1 command above | adapted | adapted |
+| `pan_camera`, `march_in_place` | the Gen 1 command above | adapted only where the native game has it, else refused | adapted |
+
+On Gen 1 any verb the `commands` registry resolves also runs, including
+verbs a mod registered. On Gen 2 and Gen 3 a mod-registered verb runs the
+same way; an engine Gen 1 verb outside the two tables above (`rival_battle`,
+`dex_rating`, `run_parallel`, `ss_anne_departs`, `set_catch_rate` and the
+rest) is refused with `native content adapter unavailable: <verb>`, and an
+unknown verb with `unsupported script command: <verb>`.
+
+Notes that differ from Gen 1:
+
+- `text_opts` on Gen 2 and Gen 3 accepts only `auto`; a `show_text` options
+  argument is refused there.
+- `push_screen` needs a screen registered in `content.screens`; `trade`
+  needs a native trade entry.
+- `give_item`, `give_pokemon` and `static_battle` resolve species and item
+  IDs through the selected game's data; an unknown ID refuses the list.
+- `warp`, `remember_outdoor`, directions, flag names and screen IDs are
+  validated up front.
+- Native script bytecode (Gen 2 VM, Gen 3 script engine) stays
+  version-specific and is not exposed as verbs.
+
+For one action instead of a list use `mod.world:warpTo` or
+`mod.world:startWildBattle`.
+
 ## Registering your own verb
 
 <!-- snippet: run -->
@@ -183,7 +255,15 @@ mod.commands:register("shake_screen", function(ctx, frames)
 end)
 ```
 
+A registered verb is also dispatched by the Gen 2 VM (a row such as
+`{ "mymod:shake", 4, 2 }`, or `{ verb = ..., args = ... }`) and by the Gen 3
+script engine (a row whose `op` is the verb name). The handler receives a
+context and the row's arguments; a returned label string jumps within the
+script, and `"end"` ends it. An error in a registered verb is logged and the
+row is skipped on Gen 2 and Gen 3 rather than taking the map script down.
+Use a `modid:verb` name so the failure can be attributed.
+
 A registered record may also be `{ fn = fn, foreground = true, blocking =
-true }` — `foreground` verbs are illegal in parallel scripts, and a
+true }` - `foreground` verbs are illegal in parallel scripts, and a
 parallel script moving an NPC takes a per-NPC lock a foreground script
 preempts.

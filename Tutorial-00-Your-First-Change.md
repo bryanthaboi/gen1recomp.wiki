@@ -1,4 +1,4 @@
-# Tutorial 00 — Your first change
+# Tutorial 00: Your first change
 
 **Make:** the Pallet Town sign say `HELLO FROM MY MOD!`.
 **For:** a first-time programmer. **Game:** Red, local single-player.
@@ -39,6 +39,11 @@ shows the difference.
 The displayed name is **My First Mod**. `entry` tells the loader to open
 `main.lua`. `games` limits this exercise to Red. JSON fields have commas
 between them; the last one has no trailing comma.
+
+`"api": 2` is the mod API every tutorial uses. Gold, Crystal and the Gen 3
+games have their own text IDs, so this sign ID only exists on Gen 1. See
+[Gen 2 and Gen 3](Tutorials#gen-2-and-gen-3) and
+[Portable Mods across Gen 1, 2 and 3](Guide-Portable-Mods) for `"api": 3`.
 
 Save the file as plain text, keeping `.json` as its extension.
 

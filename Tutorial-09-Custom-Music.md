@@ -1,4 +1,4 @@
-# Tutorial 09 — Custom music
+# Tutorial 09: Custom music
 
 **Make:** Play an original audio file as Pallet Town's theme, then replace it with your own music.
 
@@ -33,7 +33,7 @@ Save the audio download as `assets/town.wav` inside the mod. This supplied tone 
 
 ## 2. Describe the mod
 
-**Complete file — replace `tutorial_09/manifest.json`:**
+**Complete file: replace `tutorial_09/manifest.json`:**
 
 ```json
 {
@@ -52,7 +52,7 @@ Save the audio download as `assets/town.wav` inside the mod. This supplied tone 
 
 ## 3. Write the change
 
-**Complete file — replace `tutorial_09/main.lua`:**
+**Complete file: replace `tutorial_09/main.lua`:**
 
 <!-- snippet: run -->
 ```lua

@@ -7,10 +7,11 @@ return function(mod)
     field = true, battle = false, needsTarget = true,
     use = function(ctx)
       local mon = ctx.target
-      if not mon or mon.hp <= 0 or mon.hp >= mon.stats.hp then
+      local max = mon and (mon.maxHp or mon.stats.hp)
+      if not mon or mon.hp <= 0 or mon.hp >= max then
         return "failed", { "It had no effect." }
       end
-      mon.hp = math.min(mon.stats.hp, mon.hp + 10)
+      mon.hp = math.min(max, mon.hp + 10)
       return "consumed", { "Restored 10 HP!" }
     end,
   })

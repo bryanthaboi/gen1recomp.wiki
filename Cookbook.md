@@ -10,6 +10,12 @@ New here? Complete [Your First Change](Tutorial-00-Your-First-Change) first.
 Use the [tutorials](Tutorials) when you want a whole working project. Every
 recipe below links directly to its section and names a fuller walkthrough.
 
+Recipes are written against Red. A **Gen 2 / Gen 3** line under a recipe
+says what carries over to Gold, Silver and Crystal and to FireRed, LeafGreen,
+Ruby, Sapphire and Emerald, and what does not. For one source that runs on
+every game, see [Portable Mods across Gen 1, 2 and 3](Guide-Portable-Mods);
+for Gold-specific routing, [Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2).
+
 | # | Recipe | Level | Primary API | Page |
 |---|---|---|---|---|
 | R01 | [Recolor a battle sprite](Cookbook-Tweaks#r01) | Basic Lua | asset transform | [Tweaks](Cookbook-Tweaks#r01) |
@@ -69,6 +75,6 @@ recipe below links directly to its section and names a fuller walkthrough.
 | R55 | [Species / trainer battle theme](Cookbook-Audio#r55) | Basic Lua + audio | `pokemon:patch` + `trainers:patch(battleTheme)` | [Audio](Cookbook-Audio#r55) |
 | R56 | [Trainer palette and per-party names](Cookbook-Battle-And-Mechanics#r56) | Basic Lua + art | `trainers:patch(palette, partyNames)` | [Battle and Mechanics](Cookbook-Battle-And-Mechanics#r56) |
 
-No recipe reaches the total-conversion tier — that is a guided rung
+No recipe reaches the total-conversion tier; that is a guided rung
 ([Tutorial 12](Tutorial-12-Mini-Total-Conversion)), not a copy-paste
 snippet, because it coordinates every subsystem at once.

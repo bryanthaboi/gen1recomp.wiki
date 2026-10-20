@@ -1,4 +1,4 @@
-# Cookbook — battle and mechanics
+# Cookbook: battle and mechanics
 
 Start with a data change before adding a callback. Random battle results need a controlled inspection or repeated comparison.
 
@@ -20,7 +20,7 @@ Hook contracts: [Reference: Hooks](Reference-Hooks); worked path:
 
 <a id="r19"></a>
 
-## R19 — Add a custom AI brain
+## R19 - Add a custom AI brain
 
 **Advanced callbacks. Before you paste:** Use a Red save before Brock and understand functions/loops. A brain chooses enemy actions; begin with the simple deterministic first-usable-move rule shown here.
 
@@ -47,9 +47,16 @@ brains live in the `ai_classes` registry (`kind = "brain"`), named from
 a trainer's `aiClass`; the `battle.enemy_action` hook intercepts every
 trainer at once.
 
+**Gen 2 / Gen 3:** a `brain` on the trainer record is Gen 1 only, but
+`battle.enemy_action` has a call site on all three. Gold's `ai_classes`
+are scoring layers with no brain kind. On Gen 3, an `api` 2 or `api` 3 mod registers an
+`ai_classes` record with `kind = "brain"` and names it from the trainer row's
+`aiClass`; the brain gets `view.moves` and returns a slot from 1 to 4. A
+`layer` there scores with higher-is-better, the reverse of Gen 1.
+
 <a id="r27"></a>
 
-## R27 — React to a battle event
+## R27 - React to a battle event
 
 **Events. Before you paste:** Start a battle and choose a move while watching terminal log output. The event reports a completed move-use action; the listener does not change damage.
 
@@ -64,14 +71,18 @@ mod.events:on("battle.move_used", function(ev)
 end)
 ```
 
-Checkpoint: a log line per move. The full battle event set —
-`battle.started`, `battle.turn_started`/`turn_ended`,
-`battle.damage_dealt`, `battle.fainted`, `pokemon.caught`, ... — is in
+Checkpoint: a log line per move. The full battle event set
+(`battle.started`, `battle.turn_started`/`turn_ended`,
+`battle.damage_dealt`, `battle.fainted`, `pokemon.caught`, ...) is in
 [Reference: Events](Reference-Events).
+
+**Gen 2 / Gen 3:** fires on all three with the same keys. `ev.move.name` is
+portable; `ev.user` is Gold's party mon and a native battler on Gen 3, which
+also adds `moveId` and `side`.
 
 <a id="r28"></a>
 
-## R28 — Wrap the damage hook
+## R28 - Wrap the damage hook
 
 **Hooks. Before you paste:** Read the hook contract first. `next(ctx)` runs the remaining calculation; this wrapper keeps both returned values and scales enemy damage.
 
@@ -89,12 +100,17 @@ end)
 ```
 
 Checkpoint: enemy hits land 20% harder; with the mod disabled the chain
-is empty and numbers are vanilla. Return both values — the second is
+is empty and numbers are vanilla. Return both values; the second is
 `{ crit, typeMult }`.
+
+**Gen 2 / Gen 3:** the hook runs on both, but `isPlayer` is Gen 1's battler
+field: Gold passes the party mon itself, and Gen 3 a native battler with
+`side` (`"player"` or `"enemy"`). The second value is each game's own info
+table.
 
 <a id="r29"></a>
 
-## R29 — Add a status condition
+## R29 - Add a status condition
 
 **Advanced mechanics. Before you paste:** Create a move effect that inflicts CURSE as described below. Registering the status alone does not apply it to anyone. HUD means the battle information display.
 
@@ -108,7 +124,8 @@ mod.content.statuses:register("CURSE", {
   label = "CURSE", hudLabel = "CRS",
   residual = function(battler)
     local mon = battler.mon
-    mon.hp = math.max(0, mon.hp - math.max(1, math.floor(mon.stats.hp / 16)))
+    local max = mon.maxHp or mon.stats.hp
+    mon.hp = math.max(0, mon.hp - math.max(1, math.floor(max / 16)))
     return { ("%s's\nhurt by the curse!"):format(battler.name) }
   end,
   catchBonus = 12, cureOnSwitch = true,
@@ -120,9 +137,17 @@ ticks residual damage each turn and shows CRS on the HUD. One record
 feeds the HUD, the catch math, and the turn loop
 (`src/battle/Status.lua`).
 
+**Gen 3:** an `api` 2 or `api` 3 mod registers this record (`gen3Statuses`). The status
+lives in its own per-battler slot beside the native status bits and lasts
+the battle. `canInflict`, `onInflict`, `beforeMove`, `residual`,
+`cureOnSwitch`, `statPenalty` and `catchBonus` are honoured, `label` or
+`hudLabel` shows in the healthbox, and `shakeBonus` is not read. Gen 3
+battlers have `mon.maxHp`, not `mon.stats`, which is why the residual above
+reads both. Gold routes to `gen2Statuses`.
+
 <a id="r30"></a>
 
-## R30 — Add a type + chart row
+## R30 - Add a type + chart row
 
 **Basic Lua + mechanics. Before you paste:** Assign FAIRY to a move and use it on a Dragon target to exercise this matchup. The two registrations only define the type and matchup.
 
@@ -138,7 +163,11 @@ mod.content.type_chart:register("FAIRY>DRAGON", { multiplier = 20 })
 
 Checkpoint: FAIRY hits Dragons super-effectively. `multiplier` is base
 10; bare ids are types (mind `PSYCHIC_TYPE`), `"A>B"` ids are matchup
-rows — one registry holds both.
+rows; one registry holds both.
+
+**Gen 2 / Gen 3:** both read this registry. Gen 3 seeds its 18 native types
+and chart, gives a new type a free index from 18 to 255 (or the record's
+`index`), and accepts `PSYCHIC` and `MYSTERY` as aliases.
 
 <a id="r36"></a>
 
@@ -171,9 +200,14 @@ Anchoring and the send-out grow are handled for you
 (`src/battle/BattleState.lua` `resolveBattleScale`, `frontPlacement`,
 `backPlacement`).
 
+**Gen 2 / Gen 3:** Gold reads both in the same order, but its default back
+scale is 1x (48x48 pics), so a scale tuned on Red draws twice as large there.
+Gen 3 has no target: `battle_sprite_scales` is dropped and reported, and an
+`api` 3 mod gets `unknown field battleScaleBack`.
+
 <a id="r38"></a>
 
-## R38 — Gen-2-like ruleset toggles
+## R38 - Gen-2-like ruleset toggles
 
 **Advanced mechanics. Before you paste:** This copies the existing ruleset and registers a selectable variant. Choose CLEAN in Options after loading; registration alone does not select it.
 
@@ -209,9 +243,12 @@ Checkpoint: pick `CLEAN` in Options → RULESET; enemies spend PP, 1/256
 misses are gone, and Hyper Beam always recharges. Type-chart Gen-2 fixes
 go through `mod.content.type_chart` separately.
 
+**Gen 2 / Gen 3:** `rulesets` has no Gen 2 or Gen 3 target; those games run
+their own cart rules.
+
 <a id="r39"></a>
 
-## R39 — Shiny indicator overlay
+## R39 - Shiny indicator overlay
 
 **Advanced rendering. Before you paste:** DV means determinant value. The marker only appears for a creature whose DVs satisfy the shiny check; ordinary encounters are not a dependable immediate test.
 
@@ -234,9 +271,13 @@ end)
 Checkpoint: a gift / stationary / fishing mon with shiny DVs shows the
 marker; random grass encounters almost never will (Gen 1 DV odds).
 
+**Gen 2 / Gen 3:** `battle.overlay` is raised on both with that game's
+battle state. DVs are a Game Boy idea: on Gen 3 shininess comes from the
+personality value, so `Stats.isShiny(mon.dvs)` does not apply there.
+
 <a id="r49"></a>
 
-## R49 — Pick Pokémon sprites on the fly
+## R49 - Pick Pokémon sprites on the fly
 
 **Advanced outline. Before you paste:** This is only the rendering half of a skin selector. Supply the named PNGs and your own supported way to store/read a creature's skin choice; no picker or persistence is created here.
 
@@ -245,7 +286,7 @@ marker; random grass encounters almost never will (Gen 1 DV odds).
 Content freezes after load, so you cannot `pokemon:patch` a skin mid-
 session. Use `pokemon.sprite` (and `pokemon.icon` for the party menu):
 
-**Advanced rendering excerpt — supply the skin state and assets first.**
+**Advanced rendering excerpt: supply the skin state and assets first.**
 
 <!-- snippet: illustrative -->
 ```lua
@@ -271,12 +312,18 @@ end)
 Checkpoint: after setting `mon.skin = "alt"`, the summary / dex / battle
 pics and party icon use the alternate art wherever the hook receives that
 Pokemon instance. Views without a `ctx.mon` fall back to the normal art. Battle pics
-resolve when the battler is built — switch out and back (or start a new
+resolve when the battler is built; switch out and back (or start a new
 fight) to refresh mid-battle.
+
+**Gen 2 / Gen 3:** Gold raises `pokemon.sprite` through the shared sprite
+module (battle, dex, Hall of Fame, trade) and has no `pokemon.icon` site. Gen 3 raises both
+(`src/mods/Gen3Compat.lua`), but its `pokemon.sprite` ctx has `species`,
+`side` and `shiny` and no `mon`, so a per-mon skin reaches only the party
+icon there.
 
 <a id="r50"></a>
 
-## R50 — Swap the player's trainer art
+## R50 - Swap the player's trainer art
 
 **Art or advanced hooks. Before you paste:** Choose one route: fixed original PNGs, paths for an authored hero, or a saved outfit selection. Each still lives in a valid mod folder with a manifest.
 
@@ -297,7 +344,7 @@ mods/my_mod/overrides/trainer_card/red.png
 
 **Your own art, by path.** A total conversion that ships a different
 hero points [`field.playerPics`](Reference-Registries#field) at it
-instead — no dependency on the vanilla path layout:
+instead, with no dependency on the vanilla path layout:
 
 **Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
@@ -326,7 +373,7 @@ end)
 ```
 
 Back pics are drawn at 2x with their feet flush on the text-box top, and
-the engine measures your PNG's transparent rows to place it — so art of
+the engine measures your PNG's transparent rows to place it, so art of
 any height grounds correctly with no offsets to tune. To draw it at
 another size, register *your* path (not the vanilla one) in
 `battle_sprite_scales`:
@@ -341,16 +388,21 @@ mod.content.battle_sprite_scales:register("hero_back", {
 })
 ```
 
-Checkpoint: start any battle — the new back pic slides in with the
+Checkpoint: start any battle; the new back pic slides in with the
 intro, stands with its feet on the text box, and clears on "Go!". The
 trainer card and Hall of Fame show the new front pic. Setting the outfit
 key mid-game changes the pic from the next battle on.
+
+**Gen 2 / Gen 3:** `field.playerPics` is Gen 1 only (Gold's `field` reads
+only `boot`, and Gen 3 has no `field` target). Gold raises `player.sprite`
+for its battle back pic, Oak speech and Hall of Fame; Gen 3 has no call site.
+`battle_sprite_scales` also works on Gold; Gen 3 has no target for it.
 
 <a id="r53"></a>
 
 ## R53 - Gen-2-style battle QoL toggles
 
-**UI hooks. Before you paste:** These convenience hooks target Gen 1. Catch a species before testing its owned marker; the flag is not shown for every wild encounter.
+**UI hooks. Before you paste:** Catch a species before testing its owned marker; the flag is not shown for every wild encounter.
 
 [Complete walkthrough / required concept](Reference-Hooks).
 
@@ -378,12 +430,14 @@ end)
 
 Checkpoint: a wild encounter with an owned species shows the Ball marker
 by the name; LEFT/RIGHT hop columns in the move list and the in-battle
-party menu. All three are Gen 1 call sites only for now
-([Reference: Hooks](Reference-Hooks#gen-1-only-hooks)).
+party menu.
+
+**Gen 2 / Gen 3:** all three hooks have call sites on Gold and on every Gen 3
+game ([Reference: Hooks](Reference-Hooks#which-games-raise-it)).
 
 <a id="r56"></a>
 
-## R56 — Color a trainer portrait, and give one party a real name
+## R56 - Color a trainer portrait, and give one party a real name
 
 **Basic Lua + art. Before you paste:** Use the Gen 1 trainer class shown. Party indexes identify different teams in that class, not positions within one team.
 
@@ -410,12 +464,12 @@ mod.content.trainers:patch("OPP_BLACKBELT", {
 })
 ```
 
-A full-color portrait wants `trueColor = true` and no palette at all —
+A full-color portrait wants `trueColor = true` and no palette at all:
 that flag skips the GBC/SGB quantize and draws the PNG as authored.
 
 **A name per party.** `trainers.partyNames` maps a party index to a
 personal name, the `[class] [name]` split Gen 2 has and Gen 1 does not.
-Sparse is fine — an index with no entry keeps the bare class name:
+Sparse is fine; an index with no entry keeps the bare class name:
 
 **Insert in `main.lua` inside the entry function (unless a filename is shown).**
 
@@ -427,7 +481,7 @@ mod.content.trainers:patch("OPP_BLACKBELT", {
 ```
 
 Party 1 now introduces itself as `BLACKBELT TAKESHI` and carries that
-name through every battle line — the intro, the switch-in, the defeat.
+name through every battle line: the intro, the switch-in, the defeat.
 Party 2 is still plain `BLACKBELT`. The composed name is built per
 battle, so the class record itself is never rewritten; `className` and
 `personalName` stay separately readable on the battle's trainer table for
@@ -439,3 +493,9 @@ of the `palettes` registry.
 
 Checkpoint: the class fights in your colors, and its first party is
 introduced by name.
+
+**Gen 3:** every trainer already has its own name, and rows may carry
+`className`, `class`, `baseMoney` and a `pic` image path. Gen 3 `palettes`
+recolor species and overworld sheets only (`MEWMON`, `MEWMON_SHINY`,
+`OBJ_EVENT_GFX_<NAME>`), as a luminance ramp over the cart art; register
+them (from an `api` 2 or `api` 3 mod; the record is native shape), since there is no vanilla record to override.

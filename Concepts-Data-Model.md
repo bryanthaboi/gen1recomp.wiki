@@ -19,15 +19,15 @@ player sees. For example, `"PIKACHU"` is an id, `baseStats` is a field, and
 
 Registry changes belong in the mod entry file and take effect when content
 merges; see [Lifecycle](Concepts-Lifecycle). This page uses Gen 1 shapes first.
-The Gold differences are collected in the comparison below instead of being a
-requirement for a Red/Blue/Yellow mod.
+The Gold and Gen 3 differences are collected in the comparison below instead
+of being a requirement for a Red/Blue/Yellow mod.
 
 ## camelCase discipline
 
 Base-data record fields are **camelCase**, exactly as the importer emits
 them (`src/import/RomExtractor.lua`): `baseStats`, `catchRate`,
 `spriteFront`, `frontSize`, `growthRate`, `dexEntry`. The only snake_case
-a modder meets is manifest keys (`optional_dependencies`, `game_version` —
+a modder meets is manifest keys (`optional_dependencies`, `game_version`  - 
 JSON convention) and registry names (`map_scripts`, `type_chart`). Never a
 record field.
 
@@ -43,7 +43,7 @@ mod.content.pokemon:patch("PIKACHU", { baseStats = { speed = 90 } })
 ```
 
 Under `api = 2` the wrong form is a load error with the suggestion
-`did you mean "baseStats"?` — the schema normalizes case and underscores
+`did you mean "baseStats"?` - the schema normalizes case and underscores
 to catch exactly this class of typo (`src/mods/Schemas.lua`).
 
 ## A species record
@@ -68,8 +68,9 @@ mod.content.pokemon:register("MODMON", {
 ```
 
 Optional: `index`, `tmhm`, `dexEntry`
-(`{ kind, heightFt, heightIn, weight, text }`), `icon`, `cry`, `palette`,
-`trueColor`. Id-typed fields (`types`, `growthRate`, `learnset[].move`,
+(`{ kind, heightFt, heightIn, weight, text, text2?, heightM?, weightKg? }`),
+`icon`, `cry`, `palette`, `trueColor`, `battleTheme`, `battleScaleFront`,
+`battleScaleBack`. Id-typed fields (`types`, `growthRate`, `learnset[].move`,
 `evolutions[].species`, ...) are resolved after the merge; a dangling
 reference is a load error naming the field path.
 
@@ -82,7 +83,7 @@ mod.content.items:patch("POTION", { price = 100 })
 mod.content.trainers:patch("OPP_BROCK", { baseMoney = 99 })
 ```
 
-Field-by-field shapes for all 37 registries:
+Field-by-field shapes for all 47 registries:
 [Reference: Registries](Reference-Registries). Notable move fields:
 `category` (`"physical" | "special" | "status"`) overrides the Gen 1
 type-based split; `effect` names a `move_effects` record; `priority`,
@@ -110,7 +111,7 @@ Seeded keys: `bagSize`, `partyMax`, `boxCount`, `boxSize`, `moveMax`,
 `levelCap`, `coinCap`, `moneyCap`, `dexSize`, `dexDigits`, `hmMoves`,
 `encounterBuckets`, `badges`. Each holds the number the engine hard-coded
 (bag 20, party 6, 4 moves, ...), so a mod-free boot behaves exactly as
-before — the faithful Game Boy limits are now the *defaults*, overridable
+before - the faithful Game Boy limits are now the *defaults*, overridable
 in one sanctioned place.
 
 `dexSize` is the upper bound the Pokedex counts to and `dexDigits` the
@@ -119,7 +120,7 @@ load from the highest `dex` across the merged species (151 and 3 for
 vanilla), so a mod that adds species usually needs neither. Set them
 explicitly for a sparse or oversized dex.
 
-`badges` is the ordered badge set — list position is the badge number the
+`badges` is the ordered badge set - list position is the badge number the
 trainer card draws:
 
 <!-- snippet: run -->
@@ -130,7 +131,7 @@ mod.content.constants:patch("badges", { { id = "NINTH_BADGE" } })  -- appends
 ```
 
 Each entry is `{ id, name?, icon?, item? }`; `id` must resolve to an
-`items` record. `override("badges", { ... })` replaces the whole set — the
+`items` record. `override("badges", { ... })` replaces the whole set - the
 total-conversion verb.
 
 ### `field` → `Data.field`
@@ -150,7 +151,7 @@ mod.content.field:patch("townMap", {
 })
 ```
 
-### `field.boot` — the new-game config
+### `field.boot` - the new-game config
 
 The one key a total conversion always writes. Read when a new game starts:
 
@@ -173,14 +174,14 @@ mod.content.field:patch("boot", {
 | `namePresets` | `{ player = {...}, rival = {...} }` naming-screen menus |
 | `screens` | `{ splash, title, newGame }` boot-screen ids, resolved through the `screens` registry (`src/core/Game.lua` `bootScreens`) |
 | `starterScript` | a `map_scripts` entry to run in place of the Oak speech |
-| `title` | title-screen presentation |
+| `title` | title-screen presentation (`logo`, `versionRibbon` / `version`, `player`, ...); overrides the extracted title art keys |
 
-Every key falls back to its vanilla value, so a partial patch — a new
-spawn and nothing else — keeps the Red names, money, and boot screens.
+Every key falls back to its vanilla value, so a partial patch - a new
+spawn and nothing else - keeps the Red names, money, and boot screens.
 `screens` resolves through the `screens` registry at boot
-(`src/core/Game.lua`); `starterScript` and `title` are declared and
-merged but not yet read by the boot chain — drive an intro through
-`screens.newGame` instead
+(`src/core/Game.lua`) and `title` is read by the Gen 1 title screen
+(`src/ui/TitleState.lua`); `starterScript` is declared and merged but not
+yet read by the boot chain - drive an intro through `screens.newGame` instead
 ([Tutorial 12](Tutorial-12-Mini-Total-Conversion)).
 
 ### `text_pointers` → `Data.text_pointers`
@@ -196,49 +197,69 @@ mod.content.text_pointers:patch("PalletTown", {
 })
 ```
 
-Entry fields: `text`, `label`, `asm`, `mart` (a list of item ids — how
+Entry fields: `text`, `label`, `asm`, `mart` (a list of item ids - how
 shop stock is data), `nurse`, `pc`, `cableClub`.
 
-## The same registries on Gold
+## The same registries on Gold and Gen 3
 
 ### Choose your target game
 
 | Your mod targets | What to read first |
 |---|---|
 | Red, Blue, or Yellow | the main record shape on this page |
-| Gold | the Gold subsection for the registry you use |
-| both | the shared registry name plus each generation's record shape |
+| Gold, Silver, or Crystal | the **On Gold (Gen 2)** subsection for the registry you use |
+| FireRed, LeafGreen, Ruby, Sapphire, or Emerald | the **On Gen 3** subsection for the registry you use |
+| more than one | the shared registry name plus each generation's record shape, or an `api: 3` mod ([Portable API 3](Concepts-Portable-API-3)) |
 
 The registry name stays the same across generations. The target table or the
 record fields may differ, and a few registries have no destination in one
 generation. The following detail tells you which case applies.
 
-Registry names are one vocabulary across both generations; what changes per
-generation is where a write lands and, for some registries, the record shape
-(`src/mods/Schemas.lua`, the `Schemas.GEN2` / `Schemas.GEN1` routing tables).
-Four cases:
+Registry names are one vocabulary across all three generations; what changes
+per generation is where a write lands and, for some registries, the record
+shape (`src/mods/Schemas.lua`, the `Schemas.GEN1` / `GEN2` / `GEN3` routing
+tables). Of the 47 registries, 44 are available on Gold and 34 on Emerald
+(33 on FireRed and LeafGreen). The cases:
 
-- **Shared target.** `pokemon`, `moves`, `items`, `type_chart`, `commands`,
-  `screens`, `strings`, `font`, `tokens` and the audio registries keep one
-  Data path in both games and work on Gold as-is.
-- **Routed.** On a Gold boot, `maps`, `tilesets`, `sprites`, `text`,
-  `encounters`, `trainers`, `palettes`, `icons`, `battle_anims`, `constants`,
-  `statuses`, `move_effects`, `item_effects`, `balls`, `ai_classes` and
-  `evolution_methods` merge into `gen2*` namespaces (`data.gen2Maps`,
-  `data.gen2Statuses`, ...) that Gold's own systems read. The registry name a
-  mod uses never changes; only the table underneath it does.
-- **Gen 2 only.** `held_items`, `phone_contacts`, `decorations`, `apricorns`,
-  `landmarks` and `radio_channels` exist because Gold does. Writing one on a
-  Gen 1 boot is a reported drop, not an error.
-- **No Gen 2 home.** `field` (including `field.boot`), `text_pointers`,
-  `map_scripts`, `rulesets`, `transitions` and `link_fields` are Gen 1
-  surfaces: on Gold the write is taken, dropped and reported. Everything this
-  page says about `constants`' seeded gameplay keys, `field` and
-  `text_pointers` is therefore Gen 1 material. On Gold, `constants` addresses
-  `data.gen2Constants`, whose ids are the ROM's ordered name lists
-  (`speciesOrder`, `itemOrder`, ...), and a write there replaces the key
-  rather than deep-merging into it, because list position is the id a script
-  byte resolves through.
+- **Shared target.** `commands`, `strings`, `tokens`, `type_chart`,
+  `growth_rates`, `screens`, `render_pipelines` and the audio registries
+  (`music`, `sfx`, `cries`, `map_songs`) keep one Data path in every game.
+  `pokemon`, `moves`, `items`, `font`, `battle_sprite_scales`, `transitions`
+  and the deprecated `audio` are shared on Gold only; `balls`, `evolution_methods`, `icons`, `item_effects`, `maps` and
+  `sprites` are shared on Gen 3 only.
+- **Routed on Gold.** `maps`, `tilesets`, `sprites`, `text`, `encounters`,
+  `trainers`, `palettes`, `icons`, `battle_anims`, `constants`, `statuses`,
+  `move_effects`, `item_effects`, `balls`, `ai_classes`, `evolution_methods`
+  and `map_scripts` merge into `gen2*` namespaces (`data.gen2Maps`,
+  `data.gen2Statuses`, `data.gen2Scripts`, ...) that Gold's own systems read.
+  The registry name a mod uses never changes; only the table underneath it
+  does.
+- **Routed on Gen 3.** `pokemon`, `moves`, `items`, `trainers`, `encounters`,
+  `text`, `rom_text`, `map_scripts`, `move_effects`, `statuses`, `ai_classes`,
+  `battle_anims`, `palettes`, `font`, `landmarks` and `decorations` (Ruby,
+  Sapphire, Emerald) merge into `gen3*` tables.
+- **Gen 2 only.** `held_items`, `phone_contacts`, `apricorns` and
+  `radio_channels` exist because Gold does. `decorations` and `landmarks` also
+  exist on Gen 3 (`decorations` on Hoenn only), and `rom_text` on Gold and
+  Gen 3. Writing one on a boot with no home is a reported drop, not an error.
+- **No Gen 2 home.** `rulesets`, `text_pointers` and `link_fields`: on Gold
+  the write is taken, dropped and reported.
+- **No Gen 3 home.** `apricorns`, `audio`, `battle_sprite_scales`,
+  `constants`, `field`, `held_items`, `link_fields`, `phone_contacts`,
+  `radio_channels`, `rulesets`, `text_pointers`, `tilesets` and
+  `transitions`. Gen 3 has no phone, radio or apricorns, so none of those
+  exist there.
+
+`field` on Gold is a **closed** deep registry that reads only `boot` (spawn,
+starting money, rival name, name presets); every other Gen 1 key
+(`ledges`, `hiddenItems`, `badgeGates`, `townMap`, `flyOrder`, `playerPics`)
+has no Gold consumer. Everything this page says about `constants`' seeded
+gameplay keys and `text_pointers` is Gen 1 material. On Gold, `constants`
+addresses `data.gen2Constants`, whose ids are the ROM's ordered name lists
+(`speciesOrder`, `itemOrder`, ...), and a write there replaces the key
+rather than deep-merging into it, because list position is the id a script
+byte resolves through. Gold's `encounters` ids are a closed set of lookup
+kinds, not map names.
 
 `link_fields` is a low-level cart protocol surface. It does not make a loose
 enabled mod eligible for player link play; use launcher link setup with either
@@ -253,7 +274,10 @@ into `specialAttack` / `specialDefense`, the level-up table is `levelMoves`
 is `picSize`, an evolution names `into` rather than `species` (with optional
 `time` and `comparison` arms), and the record carries the breeding block
 (`eggGroups`, `eggMoves`, `eggSteps`, `genderRatio`) and the two wild held
-`items` that Gen 1 has no analogue for.
+`items` that Gen 1 has no analogue for. On Gen 3 the record keeps the split
+stats and `learnset`, drops `level1Moves` and the Gen 1 `frontSize`, and adds
+`abilities`, `friendship`, `eggCycles`, `eggGroups`, `itemCommon` / `itemRare`
+and a numeric `index` of up to 1023.
 
 <!-- snippet: illustrative -->
 ```lua
@@ -263,15 +287,25 @@ mod.content.pokemon:patch("MEW", { baseStats = { attack = 120 } })
 mod.content.pokemon:patch("TOTODILE", { baseStats = { specialAttack = 80 } })
 ```
 
+An `api: 3` mod writes the Gen 1 shape for `pokemon`, `moves`, `items`,
+`trainers` and `encounters` and the engine translates it to the booted game;
+Gen 2 and Gen 3 numeric tables are translated back on read. Registries with a
+Gold or Gen 3 shape and no canonical adapter (`move_effects`, `statuses`,
+`ai_classes`, `battle_anims`, `palettes`, `sprites`, `balls`, ...) are written
+by `api: 3` mods as pass-through records in the native shape; `mod:supports`
+reports `unsupported` only where the game has no target for the registry.
+
 Trainer records take `pic` and `trueColor` on both shapes, and species
 `trueColor` is honored by Gold's battle screen, so a full-color custom
-portrait renders the same way in either game. Field-by-field Gen 2 shapes
-live in [Reference: Registries](Reference-Registries); the migration story is
+portrait renders the same way in either game. Gen 3 art is always full color,
+so `trueColor` is accepted and changes nothing there. Field-by-field Gen 2 and
+Gen 3 shapes live in [Reference: Registries](Reference-Registries); the
+migration story is
 [Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2).
 
 ## Map objects and object ids
 
-A map's `objects` list is data like every other record — the shape the
+A map's `objects` list is data like every other record - the shape the
 importer emits, and the shape a [`maps`](Reference-Registries#maps) patch
 appends to. One field carries the identity, `index`:
 
@@ -307,7 +341,7 @@ index, and everything that has to name one object uses that string:
 That third use is why the id is stable across sessions and not merely
 unique within one run: a trainer that un-beat itself on reload would be a
 save bug. Treat `mapId .. "_obj_" .. index` as a contract. There is no
-separate uid field because this *is* the uid — a mod that has `mapId` and
+separate uid field because this *is* the uid - a mod that has `mapId` and
 `objDef.index` can build it, and every surface below hands it over
 already built.
 
@@ -336,6 +370,10 @@ mod.events:on("world.interacted", function(ev)
 end)
 ```
 
+On Gen 3, `mod.world:spawnNpc` returns the same `mapId .. "_obj_" .. index`
+session id under `api: 3`, and `npc(mapId, id)` resolves it; the same
+runtime-object rules below apply.
+
 ### Three rules
 
 - **Never reuse a vanilla `index`.** The id is a save key, so an object
@@ -351,7 +389,7 @@ end)
   survive a save belongs in map data.
 - **Gen 2 scripts address objects by `index + 1`.** Gold keeps the same
   `<mapId>_obj_<index>` id on the NPC, but its script VM numbers objects
-  the way the cart does — object 0 is the player — so an extracted
+  the way the cart does - object 0 is the player - so an extracted
   object's `objectId` is `def.index + 1`
   (`src/world/gen2/WorldAPI.lua`). The id string is the cross-generation
   name; `objectId` is a Gen 2 script argument. Gold's

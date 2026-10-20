@@ -41,6 +41,16 @@ rules before changing a list or `map_scripts` entry.
 | Add a screen, menu asset, or interface text | [`screens`](Reference-Registries#screens) | [`strings`](Reference-Registries#strings), [The mod object](Reference-Mod-Object#ui-toolkit) |
 | Add music, a sound effect, a cry, palette, or font | [`music`](Reference-Registries#music), [`sfx`](Reference-Registries#sfx), [`cries`](Reference-Registries#cries) | [`palettes`](Reference-Registries#palettes), [`font`](Reference-Registries#font) |
 | Add a script command, status, growth curve, or evolution method | [`commands`](Reference-Registries#commands), [`statuses`](Reference-Registries#statuses) | [`growth_rates`](Reference-Registries#growth_rates), [`evolution_methods`](Reference-Registries#evolution_methods) |
+| Change type matchups or a text placeholder | [`type_chart`](Reference-Registries#type_chart), [`tokens`](Reference-Registries#tokens) | [`strings`](Reference-Registries#strings) |
+| Change a map's background song or a full-song table | [`map_songs`](Reference-Registries#map_songs), [`music`](Reference-Registries#music) | [`sfx`](Reference-Registries#sfx), [`cries`](Reference-Registries#cries) |
+| Change a battle rule set, battle-sprite scale, or transition | [`rulesets`](Reference-Registries#rulesets), [`battle_sprite_scales`](Reference-Registries#battle_sprite_scales), [`transitions`](Reference-Registries#transitions) | [`statuses`](Reference-Registries#statuses), [`move_effects`](Reference-Registries#move_effects) |
+| Draw the world or window your own way | [`render_pipelines`](Reference-Registries#render_pipelines) | [Hook reference](Reference-Hooks) |
+| Upgrade a mod's own saved data | [`migrations`](Reference-Registries#migrations) | [Save Model](Concepts-Save-Model) |
+| Add Gold/Silver/Crystal systems: held items, phone, radio, Kurt's apricorns | [`held_items`](Reference-Registries#held_items), [`phone_contacts`](Reference-Registries#phone_contacts), [`radio_channels`](Reference-Registries#radio_channels), [`apricorns`](Reference-Registries#apricorns) | [`landmarks`](Reference-Registries#landmarks), [`decorations`](Reference-Registries#decorations) |
+| Name a region-map section or add a secret-base decoration (Gen 2 and Gen 3) | [`landmarks`](Reference-Registries#landmarks), [`decorations`](Reference-Registries#decorations) | [`rom_text`](Reference-Registries#rom_text) |
+| Replace engine prose by its ROM label (Gold and Gen 3) | [`rom_text`](Reference-Registries#rom_text) | [`text`](Reference-Registries#text) |
+| Add mod fields to the cart link protocol (low level) | [`link_fields`](Reference-Registries#link_fields) | [Compatibility](Concepts-Compatibility) |
+| Replace the old whole-table audio data (deprecated) | [`audio`](Reference-Registries#audio) | [`music`](Reference-Registries#music), [`sfx`](Reference-Registries#sfx), [`cries`](Reference-Registries#cries), [`map_songs`](Reference-Registries#map_songs) |
 | Change a rule that is computed while the game runs | [Events and Hooks](Concepts-Events-And-Hooks) | [Hook reference](Reference-Hooks) |
 
 ## Read the type column
@@ -70,9 +80,19 @@ mod.content.moves:patch("BLIZZARD", { accuracy = 70 })
 
 Most registry names work across generations, but their record fields or target
 tables can differ. Use the main schema for Red, Blue, and Yellow; use the
-**On Gold (Gen 2)** subsection when targeting Gold; read both when supporting
-both. Some registries are explicitly Gen 2 only or have no Gold home, and the
-generated reference says so at the relevant entry.
+**On Gold (Gen 2)** subsection for Gold, Silver, and Crystal; use the
+**On Gen 3** subsection for FireRed, LeafGreen, Ruby, Sapphire, and Emerald;
+read each one you support. Some registries are Gen 2 only, have no Gold home,
+or have no Gen 3 home (`apricorns`, `held_items`, `phone_contacts` and
+`radio_channels` exist only on Gold, and `rulesets`, `text_pointers` and
+`link_fields` have no Gold or Gen 3 home), and the generated reference says so
+at the relevant entry. The write is dropped and reported, never merged into a
+table nothing reads.
+
+To write one source for several games, declare `"api": 3` and use the
+canonical `pokemon`, `moves`, `items`, `trainers`, and `encounters` records;
+see [Portable API 3](Concepts-Portable-API-3). The 47 registries and their
+per-game routing are summarized in [Data Model](Concepts-Data-Model#the-same-registries-on-gold-and-gen-3).
 
 Player link setup is separate from registry authoring: configure it in the
 launcher with a vanilla cart or sealed custom cart. A sealed cart is the

@@ -16,8 +16,10 @@ required. To run the source code instead, use [Developer Setup](Guide-Developer-
    **Play** control if it has not started automatically.
 5. At the title screen, start a new game or continue the save you intend to use.
 
-The current launcher includes Red, Blue, Yellow, Gold, Silver, and Crystal
-(Beta). It checks the supplied file against accepted US releases. A ROM-hack
+The current launcher includes Red, Blue, Yellow, Gold, Silver, Crystal, and
+FireRed, LeafGreen, Ruby, Sapphire and Emerald (all five marked Beta). It
+checks the supplied file against accepted US releases; a `.zip` or `.7z`
+holding the ROM is also accepted. A ROM-hack
 patch or a modified ROM is not a substitute. If the file is rejected, check
 [Troubleshooting](Troubleshooting#the-rom-will-not-import) before trying again.
 
@@ -32,7 +34,9 @@ need to edit those files. Mods are installed separately.
 | A: talk, confirm | Z, Enter, or Space |
 | B: cancel | X or Backspace |
 | Open the Start menu | Escape |
-| Open the mod manager | F10 |
+| Select | Tab or Shift |
+| L / R (Gen 3) | Q / E, or Left/Right Ctrl |
+| Open the mod manager | F10 (Gen 1); START menu > **MODS** (Gen 2 and Gen 3) |
 
 Use your configured controls if you changed the bindings. On some keyboards,
 F10 requires holding Fn. Touch/controller controls use the mapped game actions.
@@ -40,14 +44,16 @@ F10 requires holding Fn. Touch/controller controls use the mapped game actions.
 ## Install a mod
 
 1. Obtain the mod's installable `.zip` and read which games it supports.
-   Choose the mod package, not a repository's general “source code” archive.
+   Choose the mod package, not a repository's general "source code" archive.
 2. Open **MODS** in the launcher and choose **Import mod .zip**. On desktop,
    you can also drop the archive onto the launcher window.
 3. Check the result and the mod's row. A **dependency** is another mod it
    needs; the launcher reports missing dependencies. A required file import
    also needs to be completed before that mod can load.
 4. Use **Show for** to view the intended game, and enable the mod for that
-   game. Do not assume an enabled Red mod is also enabled or supported in Gold.
+   game. Do not assume an enabled Red mod is also enabled or supported in Gold
+   or FireRed: enablement is per game, and a mod only loads on the games its
+   author lists.
 5. Launch the game and perform the check described by the mod's author.
 
 Success has two parts: the mod loads without an error, and its advertised
@@ -57,7 +63,8 @@ for a dependency, or unsupported for that game.
 ## Turn a mod off
 
 Return to the launcher, turn the mod off for the game you are using, then
-launch again. In-game, F10 opens the manager; apply staged changes with
+launch again. In-game, the manager (F10 on Gen 1, START > **MODS** on Gen 2
+and Gen 3) can change it; apply staged changes with
 **APPLY & RESTART**. Keep the mod installed while comparing on/off behavior.
 
 If a mod added creatures, items, maps, or saved progress, read its removal

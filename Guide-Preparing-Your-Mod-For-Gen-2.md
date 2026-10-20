@@ -1,15 +1,24 @@
-# Preparing your mod for Gen 2
+# Preparing your mod for Gen 2 and Gen 3
 
 You have a mod that works on Red, Blue or Yellow, and you want it to work on
-Gold. This is the migration guide: what breaks, what the engine papers over for
-you, what it refuses to paper over, and the order to do the work in.
+Gold, Silver, Crystal, or the Game Boy Advance games (FireRed, LeafGreen, Ruby,
+Sapphire, Emerald). This is the migration guide: what breaks, what the engine
+papers over for you, what it refuses to paper over, and the order to do the
+work in.
+
+**Starting a new mod?** Skip most of this page. Write it against mod API 3 and
+[Portable mods across Gen 1, 2 and 3](Guide-Portable-Mods): one entry file, no
+engine modules, and `mod:supports` to ask what each game serves. This page is
+for mods that already exist, or that need engine modules the portable API does
+not cover. Sections say "Gen 2" or "Gen 3" where the two differ, and "Gold"
+where an example was checked on Gold only.
 
 ## Quick migration route
 
 Use this page when you already have a working Red, Blue, or Yellow mod and
-want to try it on a Gen 2 game. You need the engine checkout, Python 3,
-`luajit`, an imported Gen 2 game for the final boot, and a clean working copy
-of the mod. Run commands from the engine repository root, the directory that
+want to try it on a Gen 2 or Gen 3 game. You need the engine checkout,
+Python 3, `luajit`, an imported Gen 2 or Gen 3 game for the final boot, and a
+clean working copy of the mod. Run commands from the engine repository root, the directory that
 contains `tools/modkit.py`.
 
 The complete manifest is `mods/my_mod/manifest.json` and the entry file is
@@ -17,17 +26,20 @@ The complete manifest is `mods/my_mod/manifest.json` and the entry file is
 the fields the checker reads. The examples below are placed in that entry
 file unless a label says they belong in the SDK test harness.
 
-1. Run `python3 tools/modkit.py gen2check my_mod` and save the output. Errors
-   identify changes required before the mod can claim Gen 2; warnings and
+1. Run `python3 tools/modkit.py gen2check my_mod` (or `gen3check my_mod` for
+   the GBA games) and save the output. Errors
+   identify changes required before the mod can claim that generation; warnings and
    `unresolved:` notes need review. The checker is a scan, so it is not the
    final gameplay test.
 2. Add or update the manifest’s `games` entry only after deciding which
    games you have actually tested. A claim tells the launcher to load the
-   mod on that game.
+   mod on that game. If the mod only touches registries, hooks and events,
+   consider moving it to `"api": 3` instead; see
+   [Portable mods](Guide-Portable-Mods).
 3. Prefer the shared `mod.*` registries, hooks, and events. Replace a
    Gen 1-only module access with the shared seam named by the checker when
    one exists.
-4. Run the headless Gen 2 load check, then boot the imported Gen 2 game and
+4. Run the headless load check for the generation, then boot the imported game and
    exercise the feature you changed. Read the manager’s load errors and the
    runtime log separately.
 5. If the feature fails, revert the last compatibility change, capture the
@@ -38,10 +50,11 @@ The detailed sections below explain the reasons behind each step. The
 adapter matrix and edge-case patterns are reference material for authors who
 need them; they are not prerequisites for a registry-only mod.
 
-The examples and adapter details on this page are written for Gold. The
-launcher may list Silver and Crystal separately, but do not assume that a
-Gold-only module, hook, or field has the same backing there until it has been
-checked against that game and build.
+The Gen 2 examples and adapter details on this page were checked on Gold.
+`"gen2"` covers Gold, Silver and Crystal, which share one engine, but do not
+assume that a Gold-only module, hook, or field has the same backing on Crystal
+until it has been checked against that game and build. Gen 3 has its own
+adapter and its own tables, covered in [Gen 3](#gen-3).
 
 ## What actually breaks, and why
 
@@ -51,6 +64,12 @@ is the overworld, `src/battle/gen2/Battle.lua` is the battle, and
 `src/script/gen2/Vm.lua` runs the cart's own bytecode instead of a Lua row
 list. A Gold boot never loads `src/core/Game.lua`,
 `src/world/OverworldController.lua` or `src/battle/BattleState.lua` at all.
+
+The GBA games are a third engine: `src/core/Game3.lua` owns the boot, the
+overworld is `src/core/game3/field.lua` over `src/world/game3`, the battle is
+`src/core/game3/battle`, and scripts run the cart's bytecode through
+`src/core/game3/scripting`. Gen 3 files use snake_case names under `game3/`
+folders (`src/ui/game3/start_menu.lua`), not Gen 1 CamelCase.
 
 The mod API on top is deliberately one API: the same registry names, the same
 hook names, the same event names, the same `mod.*` facade. A mod that stays on
@@ -65,21 +84,24 @@ back a perfectly good module table, and your patch lands on it. Nothing ever
 instantiates that table, so the patch runs zero times and the only symptom is
 that your mod does nothing. No error, no warning, no crash to bisect.
 
-Two things fixed that. First, a mod is not loaded on a Gold boot unless it says
-it is for Gold, so the default outcome is "not running" rather than "running
-wrong". Second, when it does say so, a require made from your own file is
-answered by an adapter that presents the Gen 1 API over Gold's internals, and a
-member the adapter cannot honestly back reads nil instead of reading
-plausibly-wrong.
+Two things fixed that. First, a mod is not loaded on a Gen 2 or Gen 3 boot unless
+it says it is for that generation, so the default outcome is "not running"
+rather than "running wrong". Second, when it does say so, a require made from
+your own file is answered by an adapter that presents the Gen 1 API over that
+engine's internals, and a member the adapter cannot honestly back reads nil
+instead of reading plausibly-wrong.
 
 ## Step 1: run the checker before you change anything
 
 `modkit gen2check` reads your manifest, statically scans every `.lua` the
 package carries, and cross-references what it finds against the adapter's own
 coverage table. Run it first: it tells you the size of the job in a few seconds.
+`gen3check` is the same tool against the Gen 3 adapter (`MK400` then reads
+`no Gen 3 game in "games"`).
 
 ```sh
 python3 tools/modkit.py gen2check <id-or-path> [<id-or-path>...]
+python3 tools/modkit.py gen3check <id-or-path> [<id-or-path>...]
 ```
 
 Real output, against a follower mod written for Yellow:
@@ -106,14 +128,14 @@ The rule ladder:
 
 | rule | what it means |
 | --- | --- |
-| `MK400` | the manifest claims no Gen 2 game, so a Gen 2 boot skips the mod |
-| `MK401` | a dependency claims no Gen 2 game, which takes you down with it |
+| `MK400` | the manifest claims no game of this generation, so its boot skips the mod |
+| `MK401` | a dependency claims no game of this generation, which takes you down with it |
 | `MK402` | you require a Gen 1-only module the adapter does not serve |
-| `MK403` | a Gen 2 boot runs a `gen2/` sibling of the module instead |
-| `MK404` | a member you touch has no Gen 2 backing (the adapter's own reason is quoted) |
+| `MK403` | this generation runs a sibling of the module instead (`gen2/`, or `game3/` in snake_case) |
+| `MK404` | a member you touch has no backing on this generation (the adapter's own reason is quoted) |
 | `MK405` | a member you touch degrades and says so once |
 | `MK406` | the signature moved under an alias |
-| `MK407` | `debug` upvalue surgery the Gen 2 arm cannot take |
+| `MK407` | `debug` upvalue surgery this generation's arm cannot take |
 | `MK408` | upvalue surgery the scan could not resolve either way |
 | `MK409` | a version allow-list, or a Gen 1 screen id |
 | `MK410` | the entry chunk reads a member of a game that is not up yet |
@@ -174,8 +196,9 @@ something the filesystem encodes.
 
 | token | means |
 | --- | --- |
-| `"red"`, `"blue"`, `"yellow"`, `"gold"` | that one game |
-| `"gen1"`, `"gen2"` | every game of that generation (case-insensitive; `"gen 2"` also parses) |
+| `"red"`, `"blue"`, `"yellow"`, `"gold"`, `"silver"`, `"crystal"`, `"firered"`, `"leafgreen"`, `"ruby"`, `"sapphire"`, `"emerald"` | that one game |
+| `"gen1"`, `"gen2"`, `"gen3"` | every game of that generation (case-insensitive; `"gen 2"` also parses) |
+| `"frlg"`, `"rse"` | the FireRed/LeafGreen or Ruby/Sapphire/Emerald family |
 | `"all"` | every game this engine has |
 
 The scaffold writes the key for you:
@@ -184,8 +207,12 @@ The scaffold writes the key for you:
 python3 tools/modkit.py scaffold my_mod --games gen1,gen2
 ```
 
+`--games` takes the same tokens, comma-separated (`gen3`, `frlg`, `rse`,
+version ids). Pass `--api 3` to scaffold a portable mod.
+
 **Omitting `games` keeps the old meaning exactly.** No `games` key means Gen 1
-only, plus Gen 2 if the legacy `"gen2compat": true` flag is set. Every manifest
+only, plus Gen 2 if the legacy `"gen2compat": true` flag is set. There is no
+legacy flag for Gen 3: `gen2compat` is not a Gen 3 claim. Every manifest
 written before the key existed means precisely what it always meant.
 `gen2compat` is still accepted and is purely additive: it *adds* the Gen 2 games
 to whatever `games` says, so no manifest can lose a game it already ran on.
@@ -205,7 +232,7 @@ is the whole reason the key exists rather than being inferred.
 
 **Every token is enforced, per game.** `"games": ["blue"]` really does not load
 on Red. `"games": ["gold"]` alone does not load on Red either. If you want a mod
-everywhere, say so: `["gen1", "gen2"]` or `["all"]`.
+everywhere, say so: `["gen1", "gen2", "gen3"]` or `["all"]`.
 
 **Dependencies are contagious.** A mod whose hard dependency does not run here
 is left out too, carrying the dependency's own wording (`depends on X, which
@@ -240,7 +267,8 @@ dependency verdict never shows an out-of-scope dependency as
 offers `TRY HERE ANYWAY` for any mod that does not claim *this* game. The choice
 is per game, so forcing a mod onto Red does not force it onto Gold. A forced mod
 loads normally and keeps a note saying its author never verified it here; the
-launcher shows it as `Forced onto Gold by you (untested)`.
+launcher shows it as `Forced onto Gold by you (untested)`. The skip line reads
+like `For Gen 1, not FireRed`.
 
 ### What the player sees
 
@@ -263,9 +291,10 @@ turns itself off. Disabling a mod on Gold says nothing about Red.
 
 Before doing any adapter work, check whether you need the modules at all. In new
 code, take the live game from `mod.game` and the world from `mod.world`. Both
-resolve per generation inside the loader: `mod.game` is the Gen 1 singleton or
-the `Game2` *instance*, read on every touch rather than cached; `mod.world` is
-the Gen 1 or Gen 2 `WorldAPI` behind one method set. Neither needs
+resolve per generation inside the loader: `mod.game` is the Gen 1 singleton,
+the `Game2` *instance* or the Gen 3 game, read on every touch rather than
+cached; `mod.world` is the Gen 1, Gen 2 or Gen 3 `WorldAPI` behind one method
+set. Neither needs
 `engine_internals`. The `game.ready` payload and every `ui.*` hook's first
 argument carry the same live game.
 
@@ -279,7 +308,8 @@ bike, collision, badge and fishing rules. The battle screen's
 Gold too, so a HUD-hiding mod needs no adapter at all.
 
 Anything you can express as a registry write, a hook or an event subscription is
-generation-agnostic already and needs nothing from this page. The adapter exists
+generation-agnostic already and needs nothing from this page. API 3 goes
+further: see [Portable mods](Guide-Portable-Mods). The adapter exists
 for code written before Gold did, and for the small number of things the API
 genuinely does not reach.
 
@@ -295,13 +325,13 @@ Gold boot that has mods.
 | the name you require | kind | what you get | backed / warned / absent |
 | --- | --- | --- | --- |
 | `src.core.Game` | facade | a live proxy onto the `Game2` instance | 70 / 9 / 12 |
-| `src.world.OverworldController` | facade | over `src/world/gen2/World.lua` | 56 / 5 / 68 |
+| `src.world.OverworldController` | facade | over `src/world/gen2/World.lua` | 56 / 5 / 72 |
 | `src.world.Map` | alias | `src/world/gen2/Map.lua` | 28 / 2 / 9 |
 | `src.world.NPC` | alias | `src/world/gen2/Npc.lua` | 27 / 0 / 1 |
 | `src.pokemon.Boxes` | facade | over `src/core/gen2/Boxes.lua` | 22 / 0 / 0 |
-| `src.battle.BattleState` | facade | over `src/ui/gen2/BattleState.lua` | 16 / 2 / 41 |
-| `src.ui.PartyMenu` | facade | over `src/ui/gen2/PartyMenu.lua` | 15 / 2 / 16 |
-| `src.world.WorldAPI` | alias | `src/world/gen2/WorldAPI.lua` | 15 / 2 / 0 |
+| `src.battle.BattleState` | facade | over `src/ui/gen2/BattleState.lua` | 23 / 2 / 37 |
+| `src.ui.PartyMenu` | facade | over `src/ui/gen2/PartyMenu.lua` | 19 / 2 / 13 |
+| `src.world.WorldAPI` | alias | `src/world/gen2/WorldAPI.lua` | 16 / 2 / 0 |
 | `src.world.PikachuFollower` | alias | `src/world/gen2/Follower.lua` | 10 / 0 / 11 |
 | `src.script.ScriptRunner` | facade | over `src/script/gen2/Vm.lua` | 10 / 7 / 1 |
 | `src.ui.OptionsMenu` | facade | over `src/ui/gen2/OptionsMenu.lua` | 8 / 0 / 1 |
@@ -309,6 +339,9 @@ Gold boot that has mods.
 | `src.world.Collision` | facade | `DELTA` / `target` / `occupied` / `canMove` | 4 / 1 / 0 |
 | `src.ui.StartMenu` | facade | over `src/ui/gen2/StartMenu.lua` | 4 / 0 / 0 |
 | `src.ui.BoxMenu` | alias | `src/ui/gen2/PcMenu.lua` | 1 / 0 / 0 |
+
+The counts are read straight off `Gen2Compat.coverage`, so they drift as the
+adapter learns; run the snippet below for the current ones.
 
 **Alias means the adapter *is* the Gen 2 module.** Your monkey-patch, your
 `rawset` sentinel and your `==` idempotency check all land on the table Gold
@@ -397,11 +430,65 @@ local c = Gen2Compat.coverage("src.world.Map")
 topics (`identity`, `iteration`, `rawset`) all appear there. `members` is the
 authoritative set.
 
+### Gen 3
+
+The same shim serves Gen 3 from `src/mods/Gen3Compat.lua`: the same fifteen
+Gen 1 names, answered over the GBA engine. Only `src.world.WorldAPI` is an
+alias (to `src/world/game3/WorldAPI.lua`); the rest are facades.
+
+| the name you require | over | backed / warned / absent |
+| --- | --- | --- |
+| `src.core.Game` | `src/core/Game3.lua` | 75 / 21 / 2 |
+| `src.world.OverworldController` | `src/core/game3/field.lua` | 25 / 3 / 37 |
+| `src.world.Map` | `src/core/game3/map.lua` | 16 / 1 / 25 |
+| `src.world.NPC` | `src/core/game3/objects.lua` | 2 / 1 / 6 |
+| `src.world.WorldAPI` | `src/world/game3/WorldAPI.lua` | 24 / 0 / 0 |
+| `src.world.Collision` | `src/core/game3/collision.lua` | 4 / 1 / 0 |
+| `src.world.FieldDefaults` | named refusals | 4 / 3 / 3 |
+| `src.world.PikachuFollower` | no Gen 3 module | 8 / 0 / 9 |
+| `src.battle.BattleState` | `src/core/game3/battle` | 11 / 0 / 20 |
+| `src.script.ScriptRunner` | `src/core/game3/scripting/vm.lua` | 8 / 5 / 6 |
+| `src.pokemon.Boxes` | `src/core/game3/storage.lua` | 8 / 0 / 6 |
+| `src.ui.StartMenu`, `OptionsMenu`, `PartyMenu`, `BoxMenu` | `src/ui/game3/*` | 6 / 0 / 3, 6 / 0 / 4, 7 / 0 / 10, 6 / 0 / 6 |
+
+Gen 3 differs from Gold in ways the adapter cannot hide:
+
+- Blocks are 16 px and zero-based (32 px on Gen 1 and 2), the screen is
+  240x160, and screens draw inside a 160x144 interior unless the state sets
+  `gbaCanvas = true`.
+- `NPC.new` has no constructor (object templates come from the extracted map
+  events); spawn through
+  `mod.world:spawnNpc(mapId, objDef)`.
+- Gen 3 scripts are the cart's bytecode run by a VM; the portable
+  `queueScript` rows are the way to script from a mod. `world.talk` takes
+  `scriptKey` for native scripts, and Gen 1 talk scripts through that path are
+  refused.
+- Registries without a Gen 3 target (`apricorns`, `audio`,
+  `battle_sprite_scales`, `constants`, `field`, `held_items`, `link_fields`,
+  `phone_contacts`, `radio_channels`, `rulesets`, `text_pointers`, `tilesets`,
+  `transitions`) are dropped and reported once per mod.
+- Hook and event names with a Gen 3 call site are listed in the Gen 3
+  compatibility notes; ask `mod:supports("hooks", name)` at run time. Mon
+  state names (`gender.roll`, `shiny.roll`, `breeding.compatibility`,
+  `egg.hatched`, `happiness.changed`, `pokerus.infected`, roamers) are raised on
+  Gen 3 as on Gen 2; phone, radio and apricorn names are not.
+
+Query the table the way the checker does:
+
+<!-- snippet: illustrative -->
+```lua
+local Gen3Compat = require("src.mods.Gen3Compat")
+Gen3Compat.modules()
+Gen3Compat.memberStatus("src.world.Map", "warpAt")
+```
+
 ## The patterns no adapter can fix
 
 Five shapes come up in nearly every real Gen 1 mod, and none can be fixed on the
-engine side without lying to you. Each has a route that works on both
-generations.
+engine side without lying to you. Each has a route that works on every
+generation. The examples are written for Gold; on Gen 3 swap the Gen 2 names
+for the Gen 3 ones (`Gen2PcMenu` becomes a `game3/pc_menu` screen, and so on),
+or better, use the shared hook.
 
 ### 1. A hardcoded version allow-list
 
@@ -438,7 +525,10 @@ if id == "BoxMenu" then ... end
 ```
 
 Gold's builtin screens are registered under `Gen2`-prefixed ids, so this matches
-nothing there. `Screens.GEN2_IDS` is the full list, 51 ids.
+nothing there. `Screens.GEN2_IDS` is the full list, 59 ids. Gen 3 has no Gen 1 builtin
+screens at all: `mod.ui.push` with an unregistered id raises there (the Gen 3 bridge is what
+an `api` 3 mod gets; `api` 1 and 2 mods keep the Screens-based `push` and the
+Gen 1 `TextBox`), and screens come from your own `content.screens` records.
 
 **Instead**, either match both ids or take the seam the screen offers. Most
 screens a mod wants to decorate raise a hook whose name is shared across both
@@ -661,7 +751,8 @@ rather than a second hook.
 ## Testing
 
 **Headless, without a Gold cache.** The SDK harness takes the generation
-directly, and everything after that is the production path:
+directly (`generation = 3` for the GBA games, with `data = T.sdk.gen3Data()`),
+and everything after that is the production path:
 
 **Example status: complete test outline; place it in the SDK test harness, not `main.lua`.**
 <!-- snippet: illustrative -->
@@ -680,7 +771,7 @@ line, which is the one result you were testing to rule out. `run.mod.state` is
 dependency contagion took it. Keep the error assertion too: it catches a registry
 with no Gen 2 home and a require the adapter does not serve.
 
-**On a real Gold boot.** Nothing above substitutes for running it. The two
+**On a real boot.** Nothing above substitutes for running it. The two
 channels are not the same:
 
 - **The log** carries the adapter's own warnings, each attributed to the mod
@@ -699,8 +790,8 @@ profile to test in, and `POKEPORT_DEV=1` adds the console and `F5` hot reload.
 ## What this guide does not promise
 
 - **Coverage is partial and will stay partial.** 15 Gen 1 modules are served out
-  of a much larger engine, and within those 15 the coverage table records 291
-  backed members against 32 warned and 163 absent. The absent ones are not a
+  of a much larger engine, and within those 15 the Gen 2 coverage table records
+  303 backed members against 32 warned and 160 absent (Gen 3: 210, 35 and 137). The absent ones are not a
   backlog; most are absent because there is no honest Gen 2 answer, and each
   carries its reason. The counts move as the adapter learns something: a member
   that turns out to answer nil is demoted rather than left flattering the table.
@@ -724,7 +815,8 @@ profile to test in, and `POKEPORT_DEV=1` adds the console and `F5` hot reload.
 ## See also
 
 - [Compatibility](Concepts-Compatibility) - API level, engine version, mod-vs-mod, and link play
-- [The modkit CLI](Guide-Modkit) - every subcommand, including `gen2check`
+- [Portable mods across Gen 1, 2 and 3](Guide-Portable-Mods) - the API 3 route
+- [The modkit CLI](Guide-Modkit) - every subcommand, including `gen2check` and `gen3check`
 - [Manifest](Reference-Manifest) - the full manifest key reference
 - [Hooks](Reference-Hooks) - `encounter.species` and the shared `ui.*` seams
 
@@ -734,4 +826,4 @@ The checker checkpoint is a report with no known errors for the claimed game;
 the boot checkpoint is the mod loading and producing its intended visible
 change. If either fails, remove the new `games` claim or disable the last
 generation-specific change, return to the last working mod, and rerun
-`gen2check` before editing another seam.
+`gen2check` or `gen3check` before editing another seam.

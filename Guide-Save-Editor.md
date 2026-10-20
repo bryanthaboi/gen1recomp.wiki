@@ -1,12 +1,12 @@
 # Save editor
 
 A built-in editor for party, boxes, items, event flags, map location,
-and Pokedex flags, no play-through required. It ships inside every build
-and edits Red, Blue, Yellow, Gold, Silver, and Crystal saves: a generation
-adapter (`tools/save-editor/Gen.lua`) routes every read and write, so a Gen 2
-edit lands in that game's save shape rather than the Gen 1 fields. The detailed
-Gen 2 examples below use Gold terminology; confirm the selected game tab when
-working with Silver or Crystal.
+Pokedex flags and trainer data, no play-through required. It ships inside
+every build and edits saves for all eleven games: Red, Blue, Yellow, Gold,
+Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald. A generation
+adapter (`tools/save-editor/Gen.lua`, plus `Game3Adapter.lua` for Gen 3)
+routes every read and write, so an edit lands in that game's save shape
+rather than the Gen 1 fields.
 
 ## Quick safe edit
 
@@ -63,15 +63,17 @@ from the repo root:
 love . --editor
 # or
 POKEPORT_EDITOR=1 love .
-# select a Gen 2 game instead of Red when the save requires it
+# select another game instead of Red when the save requires it
 POKEPORT_VERSION=gold love . --editor
+POKEPORT_VERSION=emerald love . --editor
 # open a specific save file (any path)
 love . --editor --save "/path/to/slot1.lua"
 ```
 
 `POKEPORT_VERSION` picks which game's cache and data the editor loads
 (Red unless overridden), which matters: a Gold save edited against Red's
-tables would be wrong, so match the variable to the save you open.
+tables would be wrong, so match the variable to the save you open. The
+game must already be imported.
 
 ## Which save it opens
 
@@ -97,19 +99,36 @@ lost: the next boot rescans `saves/<version>/` and re-registers every
 slot file it finds, so orphaned saves reappear in the launcher on their
 own.
 
-## Editing Gold saves
+## Pages
 
-The six tabs are the same (PARTY, BOXES, ITEMS, EVENTS, MAP, DEX); the
-adapter redirects what they touch:
+The pages are Party, Boxes, Items, Events, Map, Pokedex, Trainer and
+Checks; the same pages serve every game and the adapter redirects what they
+touch. The Pokemon inspector has Main, Stats, Moves, Origin, Extras and
+Checks sections, and shows only the fields the generation has (DVs and stat
+experience on Gen 1 and 2, IVs, EVs, nature, ability and PID on Gen 3).
 
-- **BOXES** edits Gold's 14 boxes of 20 (Gen 1 has 12 of 20).
-- **ITEMS** labels each item with its Gold pocket, and its wallet column
-  writes money and coins to Gold's `player` fields. Badge chips cover
-  both the Johto and the Kanto set.
-- **EVENTS** lists Gold's named event flags
-  (`src/core/gen2/FlagNames.lua`) plus any flags scraped from enabled
-  mods.
-- **MAP** browses the Gold map set, including maps mods add.
+| | Gen 1 | Gen 2 | Gen 3 |
+|---|---|---|---|
+| Boxes | 12 of 20 | 14 of 20 | 14 of 30 |
+| Items | bag, PC | pockets, PC | pockets, PC |
+| Events | Gen 1 event flags | `src/core/gen2/FlagNames.lua` | story, trainer, item, object and system flags plus script vars (`Gen3Flags.lua`) |
+
+- **Items** splits into Bag, PC, Wallet and Badges. Gen 2 badges cover
+  Johto and Kanto. Crystal adds Buena points; FireRed, LeafGreen and
+  Emerald add Berry Powder; Ruby, Sapphire and Emerald add Volcanic Ash
+  and a Pokeblocks view; Emerald adds Battle Points.
+- **Trainer** edits name, IDs, gender and wallet. Ruby, Sapphire and
+  Emerald also show the Mirage Island value.
+- **Boxes** has a **Sort** popup (Living Dex, species, level, remove gaps)
+  as one undoable edit.
+- **Map** browses that game's map set, including maps mods add.
+- **Checks** is a read-only property audit (ranges, stats, moves, PID
+  traits, egg rules). It is not full PKHeX legality: a clean result means
+  unchecked, not certified legal.
+
+Undo/Redo (Ctrl/Cmd+Z, Shift for redo) keeps eight session snapshots. To
+move a save to real hardware or an emulator, use the launcher's
+**Cartridge save (.sav)** export rather than the editor.
 
 Mods merge into the editor's data the same way the game loads them, so
 modded species, items, and flags are editable. Opening a save from a

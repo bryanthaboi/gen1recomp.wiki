@@ -39,5 +39,8 @@ result = ItemEffects.use(loaded.data, save, "MODBERRY", mon)
 check(result == "failed" and mon.hp == 0, "fainted target is not revived")
 result = ItemEffects.use(loaded.data, save, "MODBERRY", nil)
 check(result == "failed", "missing target is rejected")
+local native = { hp = 3, maxHp = 20 }
+result = loaded.data.item_effects.MODBERRY_EFFECT.use({ target = native })
+check(result == "consumed" and native.hp == 13, "maxHp party record heals")
 loaded.release()
 print(("PASS: %d cookbook integration checks"):format(count))

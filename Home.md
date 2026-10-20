@@ -1,6 +1,6 @@
 # Gen1Recomp Wiki
 
-Welcome! This project lets you play Gen 1 & 2 Poke on a computer and change parts
+Welcome! This project lets you play Gen 1, 2 and 3 Pokemon games on a computer and change parts
 of the game with **mods**: small add-ons that change things such as dialogue,
 art, music, or battle rules. You can use someone else's mod or make your own.
 
@@ -20,6 +20,7 @@ include the original ROM or extracted game content.
 | Translate text | [Translations](Guide-Translations) | A small translation to try first |
 | Build an NPC, map, or quest | [Tutorials](Tutorials) | The basic mod-file workflow |
 | Find one recipe | [Cookbook](Cookbook) | A working mod to edit |
+| Write one mod for Gen 1, 2 and 3 | [Portable API 3](Concepts-Portable-API-3) | A mod folder with `"api": 3` and a `games` list |
 | Find a field or API | [Choose a Registry](Choose-A-Registry), [Mod Object](Reference-Mod-Object) | A task or API name to look up |
 
 Unfamiliar word? Use the [Glossary](Glossary). New to files and code? Read
@@ -58,10 +59,14 @@ both files, how to find the sign, and how to undo the change.
 
 ## Supported games
 
-The current source lists Red, Blue, Yellow, Gold, Silver, and Crystal
-(Beta) in the launcher. A mod must support the game you select. The beginner
-exercises start with **Red**; a Red example is not automatically a working
-Gold, Silver, or Crystal mod. Follow the scope stated on each page.
+The current source lists Red, Blue, Yellow, Gold, Silver, Crystal, FireRed,
+LeafGreen, Ruby, Sapphire, and Emerald in the launcher; the Gen 3 games are
+marked beta there. A mod must support the game you select: a manifest's `games`
+list names the games it runs on, and a mod that does not claim the booted game
+is skipped, not broken. The beginner exercises start with **Red**; a Red
+example is not automatically a working Gold or Emerald mod. A mod with
+`"api": 3` can share one entry file across all three generations; see
+[Portable API 3](Concepts-Portable-API-3). Follow the scope stated on each page.
 
 The launcher wording comes from
 [`src/core/GameVersion.lua`](https://github.com/bryanthaboi/gen1recomp/blob/HEAD/src/core/GameVersion.lua).
@@ -73,8 +78,9 @@ For a different app release, use the choices available in that release.
   a result you can check.
 - **Concepts** explain why a technique works: [registries](Concepts-Registries),
   [events and hooks](Concepts-Events-And-Hooks), [load timing](Concepts-Lifecycle),
-  [game data](Concepts-Data-Model), [saves](Concepts-Save-Model), and
-  [compatibility](Concepts-Compatibility).
+  [game data](Concepts-Data-Model), [saves](Concepts-Save-Model),
+  [compatibility](Concepts-Compatibility), and the cross-generation
+  [Portable API 3](Concepts-Portable-API-3).
 - **Cookbook** recipes help you make one specific change in an existing mod.
 - **Reference** pages give exact fields, arguments, and behavior for lookup.
 - **Guides** cover playing, creative workflows, tools, and larger projects.
@@ -95,7 +101,9 @@ changed image locally from the player's imported data. Do not package the
 ROM or extracted assets. See [Publishing](Guide-Publishing).
 
 Existing API compatibility is described in
-[Compatibility](Concepts-Compatibility); new mods should use API 2.
+[Compatibility](Concepts-Compatibility); new Gen 1-only mods should use API 2,
+and mods that should run on more than one generation should use
+[API 3](Concepts-Portable-API-3).
 
 ## For wiki contributors
 

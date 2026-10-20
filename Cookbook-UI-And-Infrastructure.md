@@ -1,4 +1,4 @@
-# Cookbook — UI and infrastructure
+# Cookbook: UI and infrastructure
 
 These recipes add screens, menu choices, saved values, or integrations. Read each prerequisite: creating a screen does not automatically open it.
 
@@ -20,7 +20,7 @@ worked path: [Tutorial 11](Tutorial-11-Custom-UI-Screen).
 
 <a id="r31"></a>
 
-## R31 — Add a Start-menu entry
+## R31 - Add a Start-menu entry
 
 **UI hooks. Before you paste:** Also register QuestLog using R32 in the same mod. UI means user interface. Otherwise the new menu row has no screen to open.
 
@@ -43,9 +43,14 @@ Checkpoint: the row appears with the mod on, is gone with it off.
 Anchor on stable labels; a missing anchor appends. The same pattern
 serves `ui.party.submenu`, `ui.options.rows`, and `ui.pc.items`.
 
+**Gen 2 / Gen 3:** Gold and every Gen 3 game raise `ui.start_menu.items`;
+Gen 3 rows need a `label` and an `onSelect`. `ui.pc.items` has no Gen 3 call
+site. For `mod.ui.push` to reach the Gen 3 screen stack the mod must declare
+`"api": 3`.
+
 <a id="r32"></a>
 
-## R32 — Register a custom screen
+## R32 - Register a custom screen
 
 **UI callbacks. Before you paste:** R31 provides the menu route that opens this screen. `new` creates it, `draw` displays it, and `update` handles input.
 
@@ -74,9 +79,15 @@ Checkpoint: `mod.ui.push(game, "QuestLog")` opens it, and the
 `push_screen` script command reaches it from any script row. A factory
 that throws is logged against the mod, never a dead end.
 
+**Gen 3:** with `"api": 3`, the screen goes on the Gen 3 stack and draws
+into the 160x144 interior of the 240x160 frame, offset to (40, 8); set
+`gbaCanvas = true` on the screen to draw in the full frame. Gen 3 has no
+builtin Gen 1 screens, so an unregistered id raises. `screen.pushed` and
+`screen.popped` fire as usual.
+
 <a id="r33"></a>
 
-## R33 — Persist mod state
+## R33 - Persist mod state
 
 **Events + saves. Before you paste:** This counts entries into Pallet Town and stores the count for this mod in the current playthrough. Trigger it after a save is available, then explicitly save the game.
 
@@ -104,9 +115,12 @@ not read the same bucket by calling its own `mod.save:get`. Removing or
 changing the mod's ID has save consequences described in
 [Save Model](Concepts-Save-Model).
 
+**Gen 2 / Gen 3:** `map.entered` fires on Gold and Gen 3 too, with that
+game's map id (`FR_PALLET_TOWN` on FireRed, for example).
+
 <a id="r34"></a>
 
-## R34 — Define a mod option
+## R34 - Define a mod option
 
 **Basic Lua. Before you paste:** The option is read at startup in this example. Change it, then restart before checking Tackle's power; a saved checkbox does not re-run content registration.
 
@@ -132,13 +146,13 @@ next content load too. Row types:
 
 <a id="r35"></a>
 
-## R35 — Export an inter-mod API
+## R35 - Export an inter-mod API
 
 **Advanced multi-mod example. Before you paste:** These are two separate entry files, each with its own manifest. The consumer declares colorlib as an optional dependency; a required missing dependency would prevent that mod from loading.
 
 [Complete walkthrough / required concept](Concepts-Compatibility).
 
-**Outline / alternative — read the requirements above; this is not a complete mod.**
+**Outline / alternative: read the requirements above; this is not a complete mod.**
 
 <!-- snippet: illustrative -->
 ```lua
@@ -168,7 +182,7 @@ API that can change across releases.
 
 <a id="r37"></a>
 
-## R37 — Reshape Oak's intro speech
+## R37 - Reshape Oak's intro speech
 
 **UI hooks + saves. Before you paste:** Start a new test save to run Oak's introduction. This adds questions/steps without replacing the entire intro screen.
 
@@ -206,14 +220,20 @@ end)
 
 Checkpoint: NEW GAME shows the MEW beat and the snack menu; the pick
 survives under `save.modData[<id>].snack`. Anchor on vanilla step ids
-(`oak_welcome`, `demo_mon`, `name_player`, ... — see
-[Reference: Hooks](Reference-Hooks)). Pics take `"oak"` / `"rival"` /
+(`oak_welcome`, `demo_mon`, `name_player`, ...; see
+[Reference: Hooks](Reference-Hooks#oak-speech-steps)). Pics take `"oak"` / `"rival"` /
 `"player"`, a species id, or `{ type = "image", path = mod.path .. "/art.png" }`.
 Worked example: `mods/examples/example_silly_oak`.
 
+**Gen 2 / Gen 3:** Gold raises the same `intro.oak_speech.build` hook with
+matching step ids, but has no rival-naming beat, so `ask_rival_name` is
+missing and the snack step appends at the end. Gen 3 raises the
+`intro.oak_speech.*` events from its own new-game scene but has no `build`
+hook.
+
 <a id="r45"></a>
 
-## R45 — Bag wrap, page-jump, hold-to-scroll
+## R45 - Bag wrap, page-jump, hold-to-scroll
 
 **UI hooks. Before you paste:** Open the bag with enough entries to scroll. Wrapping goes from the last row to the first; page-jump moves a screenful; key repeat responds to holding a direction.
 
@@ -233,11 +253,15 @@ end)
 ```
 
 Checkpoint: the bag wraps top↔bottom, Left/Right jump a page, and
-holding Up/Down scrolls. Other lists (`kind` unset) stay vanilla.
+holding Up/Down scrolls. Other lists (a different `kind`, which defaults to
+the list's title) stay vanilla.
+
+**Gen 2 / Gen 3:** Gold raises `ui.list_menu` for its script menus only, and
+Gen 3 from its generic list menu; neither bag reports `kind = "bag"`.
 
 <a id="r46"></a>
 
-## R46 — Digits on the naming screen
+## R46 - Digits on the naming screen
 
 **UI hooks. Before you paste:** Open a naming screen. This replaces one character row; keep the confirmation and case-switch controls when adapting it.
 
@@ -259,9 +283,12 @@ end)
 Checkpoint: NEW NAME can pick digits. Keep an `"ED"` cell and a
 single-cell case-switch row so confirm / case-flip still work.
 
+**Gen 2 / Gen 3:** both raise `ui.naming.grid` with their own grid layout;
+inspect the rows `next` returns before replacing one.
+
 <a id="r47"></a>
 
-## R47 — Wider survey zoom
+## R47 - Wider survey zoom
 
 **Hooks. Before you paste:** Try the mapped zoom control or ZOOM option after loading. The hook changes the available range, not the current zoom directly.
 
@@ -280,9 +307,11 @@ end)
 Checkpoint: hotkey `4` / the ZOOM row reach sub-1 scales so more of the
 region fits on screen.
 
+**Gen 2:** Gold shares the zoom module, so the hook applies there too.
+
 <a id="r48"></a>
 
-## R48 — Super Game Boy border
+## R48 - Super Game Boy border
 
 **Advanced rendering + art. Before you paste:** Put an original transparent border at `assets/sgb_border.png`. Its center must leave the gameplay view readable. SGB means Super Game Boy.
 
@@ -308,6 +337,9 @@ end)
 Checkpoint: menus / battles show your border in the letterbox; survey
 zoom (`worldActive`) skips it so the world fill is undisturbed. For
 post-process approaches see `render_pipelines`.
+
+**Gen 2 / Gen 3:** Gold and Gen 3 raise `render.letterbox` with the same
+`ww`, `wh` and `worldActive` keys.
 
 <a id="r54"></a>
 

@@ -1,4 +1,4 @@
-# Tutorial 12 — Mini total conversion
+# Tutorial 12: Mini total conversion
 
 **Make:** Start a new save in your own small cove, receive an original Emberkit, and play a sample wild battle.
 
@@ -41,7 +41,7 @@ The back image is 32×32; the party icon is 16×32 with two stacked frames. Save
 
 ## 2. Describe the mod
 
-**Complete file — replace `tutorial_12/manifest.json`:**
+**Complete file: replace `tutorial_12/manifest.json`:**
 
 ```json
 {
@@ -62,7 +62,7 @@ The back image is 32×32; the party icon is 16×32 with two stacked frames. Save
 
 ## 3. Write the change
 
-**Complete file — replace `tutorial_12/main.lua`:**
+**Complete file: replace `tutorial_12/main.lua`:**
 
 <!-- snippet: run -->
 ```lua
@@ -211,5 +211,7 @@ Keep the practice save and its matching mod files together. Saves can contain th
 | Package | One manifest, entry, three original images | Disable previous examples and test the copied folder by itself. |
 
 The cove is a starting exercise, not a finished campaign: it has no onward story, custom title screen, shops, or repeatable encounter area. Use [Total Conversions](Guide-Total-Conversions) for that roadmap, [Publishing](Guide-Publishing) for packaging, and [Cartkit](Guide-Cartkit) if you later distribute a sealed custom cart. Link play uses the launcher and a vanilla or sealed custom cart; authored mods may be included in the sealed cart.
+
+The cove is also Red only: Gen 3 has no `field` target and Gold reads only part of `boot`, so a cove for another generation needs that game's own start settings. [Gen 2 and Gen 3](Tutorials#gen-2-and-gen-3) lists the other per-game parts, and [Portable Mods across Gen 1, 2 and 3](Guide-Portable-Mods) covers `"api": 3`.
 
 Return to the [tutorial index](Tutorials) to choose the next lesson.

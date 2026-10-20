@@ -1,4 +1,4 @@
-# Tutorial 03 — New species
+# Tutorial 03: New species
 
 **Make:** Add Emberkit, an original Fire-type species with battle pictures and a party icon, to Route 1.
 
@@ -41,7 +41,7 @@ The back image is 32×32; the party icon is 16×32 with two stacked frames. Save
 
 ## 2. Describe the mod
 
-**Complete file — replace `tutorial_03/manifest.json`:**
+**Complete file: replace `tutorial_03/manifest.json`:**
 
 ```json
 {
@@ -60,7 +60,7 @@ The back image is 32×32; the party icon is 16×32 with two stacked frames. Save
 
 ## 3. Write the change
 
-**Complete file — replace `tutorial_03/main.lua`:**
+**Complete file: replace `tutorial_03/main.lua`:**
 
 <!-- snippet: run -->
 ```lua

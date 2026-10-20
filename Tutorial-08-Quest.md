@@ -1,4 +1,4 @@
-# Tutorial 08 — Quest
+# Tutorial 08: Quest
 
 **Make:** Ask for a Nugget, collect it on Tutorial Route, return it once, and remember completion in the save.
 
@@ -31,7 +31,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 2. Describe the mod
 
-**Complete file — replace `tutorial_world/manifest.json`:**
+**Complete file: replace `tutorial_world/manifest.json`:**
 
 ```json
 {
@@ -50,7 +50,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 3. Write the change
 
-**Complete file — replace `tutorial_world/main.lua`:**
+**Complete file: replace `tutorial_world/main.lua`:**
 
 <!-- snippet: run -->
 ```lua

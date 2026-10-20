@@ -34,7 +34,7 @@ The importer decodes all vanilla art to 4-shade grayscale PNGs
 (`src/import/ImageWriter.lua`): white 255, light 170, dark 85, black 0.
 Palettes recolor those shades at render time, so art that follows the
 contract picks up map/battle palettes for free. Battle pics treat shade 0
-(white) as transparency — the matte pass strips it.
+(white) as transparency; the matte pass strips it.
 
 - Battle sprites: square, tile-aligned; the species record's `frontSize`
   (1–7, in 8px tiles) drives battle layout. Draw scale is moddable per
@@ -46,14 +46,14 @@ contract picks up map/battle palettes for free. Battle pics treat shade 0
   sheet; a full walking character is a 16×96 six-frame sheet with
   `walker = true`. See
   [Overworld character sprites](#overworld-character-sprites).
-- Tilesets: a sheet plus block definitions — each block a row of 16 tile
+- Tilesets: a sheet plus block definitions, each block a row of 16 tile
   ids ([Reference: Registries](Reference-Registries)). See
   [Texture packs](#texture-packs).
 - Want full color instead? Set `trueColor = true` on the record
   (`pokemon`, `tilesets`, `sprites`) and the palette pass leaves your
   image alone.
 
-## Path 1 — your own art, by path
+## Path 1: your own art, by path
 
 Original art ships in the mod and is referenced by path:
 
@@ -82,12 +82,12 @@ mod.content.pokemon:patch("MODMON", {
 ```
 
 An `overrides/` directory in the mod shadows the generated cache by
-relative path with no code at all — `mods/my_mod/overrides/battle/front/
+relative path with no code at all: `mods/my_mod/overrides/battle/front/
 mew.png` replaces Mew's front sprite everywhere it is drawn
 (`src/render/Assets.lua`). Hand-authored overrides beat transform
 outputs; the highest-priority mod wins.
 
-## Path 2 — derived art, by transform
+## Path 2: derived art, by transform
 
 Art *derived from vanilla* must never ship. Instead the manifest declares
 a recipe that runs once on the player's machine against their own
@@ -121,7 +121,7 @@ The context (`src/mods/AssetTransform.lua`) is the whole surface:
 | `ctx.blit(target, source, x, y, ...)` | compose |
 | `ctx.matte(image)` | white-as-transparency matte for battle pics |
 
-No `require`, no `love`, no `io`, no `os` — the recipe can only read the
+No `require`, no `love`, no `io`, no `os`: the recipe can only read the
 cache and write its own derived root. Outputs shadow the cache by
 relative path, exactly like `overrides/`. A stamp (cache marker +
 recipe hash) makes re-runs free until the cache or the recipe changes;
@@ -131,7 +131,7 @@ on a real run.
 
 ## Palettes, icons, fonts
 
-- `palettes` — four colors per record, raw `{ {r,g,b}, ... }` quadruple
+- `palettes`: four colors per record, raw `{ {r,g,b}, ... }` quadruple
   or `{ colors = { {r=,g=,b=}, ... } }`; exactly 4, validated. To give a
   **species** those colors, set `palette = "<that id>"` on its `pokemon`
   record: the battle renderer honors a record's own `palette` field before
@@ -139,33 +139,33 @@ on a real run.
   dex-renumbered species keeps the palette it registers. A species with no
   `palette` field falls back to the vanilla mapping (or the `MEWMON`
   default) unchanged.
-- `icons` — party icons keyed by **species id**, drawn by the party menu
+- `icons`: party icons keyed by **species id**, drawn by the party menu
   (`src/ui/PartyMenu.lua`) and taking precedence over the vanilla
   dex-indexed default, so a modded or dex-renumbered species keeps the icon
   it registers. The value is **either**:
-  - a **built-in icon name** — one of `BALL`, `BIRD`, `BUG`, `FAIRY`,
+  - a **built-in icon name**, one of `BALL`, `BIRD`, `BUG`, `FAIRY`,
     `GRASS`, `HELIX`, `MON`, `QUADRUPED`, `SNAKE`, `WATER` (uppercase,
-    exactly as spelled) — e.g. `icons:register("MODMON", "QUADRUPED")`; or
+    exactly as spelled), e.g. `icons:register("MODMON", "QUADRUPED")`; or
   - a `{ image, frames? }` table pointing at your **own** bundled art:
     `{ image = mod.assets:path("assets/icon.png"), frames = 2 }` (two 16×16
     frames stacked in a 16×32 sheet for the bounce animation).
 
-  A bare string is a **name**, not a file — a lowercase `"quadruped"` or a
+  A bare string is a **name**, not a file: a lowercase `"quadruped"` or a
   cache path passed *as the string* will not resolve. Use the name form to
   reuse a vanilla icon, the `{ image }` form to ship a new one. The pokemon
   record's own `icon` field takes the same value. The `{ image }` path
   resolves like battle-sprite art: point it at a bundled file, an
   `overrides/icons/<name>.png`, or a transform-derived icon at that
   cache-relative path.
-- `font` — a bare id registers a glyph page (`{ image, base,
+- `font`: a bare id registers a glyph page (`{ image, base,
   glyphsPerRow?, advance?, charmap? }`); a `"charmap:<name>"` id binds
   one text sequence to a glyph code. Pages above the vanilla `$60`/`$80`
-  ranges are free — a kana block registers at `base = 0x100` without
+  ranges are free: a kana block registers at `base = 0x100` without
   touching the stock pages.
 
 ## Overworld character sprites
 
-The walking sprites in the field — the player, rivals, and every NPC — are
+The walking sprites in the field (the player, rivals, and every NPC) are
 the **`sprites` registry** (`Data.sprites`), a system entirely separate
 from a Pokémon's battle sprites (`spriteFront`/`spriteBack` on the
 `pokemon` record). Ids are the vanilla `SPRITE_*` names: `SPRITE_RED`
@@ -183,7 +183,7 @@ vanilla data:
 | frames | walker | sheet | use |
 |---|---|---|---|
 | 6 | `true` | 16×96 | a full walking character (player, rival, most NPCs) |
-| 3 | `false` | 16×48 | a standing NPC — three facings, no walk cycle |
+| 3 | `false` | 16×48 | a standing NPC, three facings, no walk cycle |
 | 1 | `false` | 16×16 | a single-frame object (boulder, item, fossil) |
 
 `walker = true` is what makes the field animate the walk frame as the
@@ -192,9 +192,9 @@ to the 4-shade grayscale contract (or set `trueColor = true`), and note
 these draw through the overworld's OBP-palette recolor like everything else
 in the field.
 
-**Two ways to change one.** Either through the registry — `patch` one
-field, `override` the whole record, or `register` a new id
-([Registries](Concepts-Registries)):
+**Two ways to change one.** Either through the registry (`patch` one
+field, `override` the whole record, or `register` a new id,
+[Registries](Concepts-Registries)):
 
 **Example status: outline; insert this registry patch in your mod entry file.**
 <!-- snippet: illustrative -->
@@ -235,8 +235,8 @@ any `pokemon` record:
 
 `overrides/battle/redb.png` and `overrides/trainer_card/red.png` replace
 them with no code, exactly like the sprite sheets above. To point at your
-own paths instead — a total conversion whose hero has nothing to do with
-the vanilla layout — patch
+own paths instead (a total conversion whose hero has nothing to do with
+the vanilla layout), patch
 [`field.playerPics`](Reference-Registries#field):
 
 **Example status: outline; insert this registry patch in your mod entry file.**
@@ -249,7 +249,7 @@ mod.content.field:patch("playerPics", {
 ```
 
 **Authoring the back pic.** It draws at 2x, which is why the vanilla art
-is a 32×32 sheet that reads as 64×64 on screen — author at the small
+is a 32×32 sheet that reads as 64×64 on screen: author at the small
 size and let the engine double it, or the pixels will not match the rest
 of the frame. Placement is measured, not fixed: the engine finds the
 transparent rows below your art and sits the last opaque row on the
@@ -270,7 +270,7 @@ not invent the filenames.** The import writes the decoded cache to
 ([Getting Started](Getting-Started)), and `Assets.resolve`
 (`src/render/Assets.lua`) rewrites every load of
 `assets/generated/<rel>` to `mods/<id>/overrides/<rel>` when that file
-exists. So the cache *is* the naming guide — open it, copy the relative
+exists. So the cache *is* the naming guide: open it, copy the relative
 path, put your PNG at the same place:
 
 ```text
@@ -285,7 +285,7 @@ mods/my_pack/
 ```
 
 Nothing declares the tree. There is no asset list in the manifest, no
-`register` call, no naming convention to learn beyond the cache's own —
+`register` call, no naming convention to learn beyond the cache's own:
 a file that matches a cache path is used, a file that matches nothing is
 ignored silently. The highest-priority enabled mod wins a contested path,
 and a hand-authored override beats any transform output.
@@ -293,7 +293,7 @@ and a hand-authored override beats any transform output.
 ### The tileset sheets
 
 Nineteen sheets cover all 24 `TILESET_*` ids, so several ids repaint
-together — the Museum rides on `gate.png`, the Mart on `pokecenter.png`:
+together: the Museum rides on `gate.png`, the Mart on `pokecenter.png`:
 
 | File | Size | Tiles | Tileset ids drawing from it |
 |---|---|---|---|
@@ -327,7 +327,7 @@ frames). They resolve through `overrides/tilesets/` like everything else.
 `TileRenderer.new` (`src/render/TileRenderer.lua`) cuts the atlas into
 hard 8×8 quads and indexes them by the record's `tilesPerRow`. A tile id
 is a position in that grid, so **an upscaled sheet does not render
-upscaled — it renders as the wrong tiles.** Replacement art keeps the
+upscaled; it renders as the wrong tiles.** Replacement art keeps the
 original pixel dimensions exactly; a 2x repaint is a different tileset
 record, not a drop-in override.
 
@@ -335,7 +335,7 @@ Everything else in the contract still applies: stay on the four gray
 shades and the sheet picks up every map palette and the GBC pack for
 free, because the recolor runs off the *resolved* image. To
 hand-paint real color instead, set `trueColor = true` on the `tilesets`
-record — the one thing in a texture pack that needs Lua:
+record, the one thing in a texture pack that needs Lua:
 
 **Example status: runnable insertion; place this patch in the mod entry file.**
 <!-- snippet: run -->
@@ -355,21 +355,59 @@ The same mechanism covers every generated root, which is what makes a
 whole-game pack possible without a line of code: `sprites/` (overworld
 characters), `battle/front/` and `battle/back/`, `icons/`, `fonts/`,
 `title/`, `townmap/`, `intro/`, `credits/`, `slots/`, `trade/`, `fx/`,
-`trainer_card/`, `emotes.png`. Match each one's shape — the sheet layouts
+`trainer_card/`, `emotes.png`. Match each one's shape; the sheet layouts
 are in [the pixel contract](#the-pixel-contract) and
 [Overworld character sprites](#overworld-character-sprites).
+
+## Gen 2 and Gen 3
+
+Everything above is the Gen 1 contract. The registry names are shared on
+every game, but where the art lives differs:
+
+- **Gen 2 (Gold, Silver, Crystal).** `overrides/` shadowing and asset
+  transforms work unchanged (same `src/render/Assets.lua` choke point);
+  copy relative paths from that game's own cache. `sprites`, `tilesets`,
+  `palettes` and `icons` route to Gen 2 tables with Gen 2 record shapes:
+  `palettes` ids are subtables (`pokemon`, `trainers`, `bg`, `objects`,
+  `roofs`), and `icons` takes a species id (assign a sheet by name) or an
+  `ICON_*` id (a sheet). `font` and `battle_sprite_scales` keep the Gen 1
+  target; Gold's 48x48 back pics default to 1x, not 2x. See the
+  [Gen 2 guide](Guide-Preparing-Your-Mod-For-Gen-2).
+- **Gen 3 (FireRed, LeafGreen, Ruby, Sapphire, Emerald).** The GBA cache
+  lives outside `assets/generated/`, so `overrides/` paths and transforms do
+  not reach native Gen 3 art. Use records instead:
+  - `pokemon` `spriteFront` / `spriteBack` (64x64, recentred when smaller).
+  - `sprites` draw through the field renderer for any NPC whose `sprite`
+    names one. Gen 3 art is full colour, so every mod sheet draws as true
+    colour; `trueColor` changes nothing and `paletteSource` is ignored.
+  - `palettes` keep the four-row Gen 1 shape and recolour cache art by
+    luminance onto that ramp. Ids are `<SPECIES>MON`, `<SPECIES>MON_SHINY`
+    and `OBJ_EVENT_GFX_<NAME>`; `register` them (no vanilla record to
+    `override`). Mod art is never recoloured.
+  - `icons` replace a species' party icon (a string borrows another
+    species' icon).
+  - `font` pages use the image alpha as an 8x8 glyph mask, `base` below
+    `0x400`; one-character `charmap:` rows only. The `ttf` entry draws
+    Latin text through a TTF.
+  - `tilesets`, `field` and `battle_sprite_scales` have no Gen 3 target.
+
+Under `api` 3, a registry with a native Gen 2 or Gen 3 shape and no
+canonical adapter (`palettes` among them) passes through in the running
+game's native shape, and `mod:supports("content", name)` is true wherever the
+game has a target; write those records in the native shape for the game, and
+branch on `mod.generation` when the shapes differ.
 
 ## The rule
 
 Distribute the transform, never the pixels. `modkit lint` (MK301–MK304)
 and `modkit pack` compare candidate assets against cache-derived
-signatures and refuse matches — byte-identical *and* perceptually near-
+signatures and refuse matches, byte-identical *and* perceptually near-
 duplicate. Original art is yours to ship freely; it never hits the lint.
 
 This is the line a [texture pack](#texture-packs) has to watch, because
 both halves live in the same `overrides/` tree and look identical on
 disk. A sheet you drew is a shipped PNG. A sheet you made by opening the
-extracted one and recoloring it is derived, however much you changed —
+extracted one and recoloring it is derived, however much you changed:
 it ships as a recipe in `transforms.lua`, writing to the same
 cache-relative path, and the player's own cache supplies the pixels.
 

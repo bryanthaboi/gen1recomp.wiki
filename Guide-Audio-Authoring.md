@@ -58,7 +58,8 @@ dataset. There is no global audio mode to select.
 | `map_songs` | `Data.audio.mapSongs` | map id → `music` id |
 
 (The v1 `audio` registry still works for whole-key swaps of `Data.audio`
-but is deprecated in favor of these.)
+on Gen 1 and Gen 2 but is deprecated in favor of these; Gen 3 reports it as
+having no target.)
 
 ## Song def shapes
 
@@ -78,7 +79,7 @@ ChipAsm.song({ tempo = 140, channels = { { program = { ... } } } })
 
 A def with only `file` loops that file; a missing `loopFile` degrades to
 the intro alone. A def that fails to load is skipped with a logged,
-mod-attributed error when its cue fires — the rest of the soundtrack
+mod-attributed error when its cue fires; the rest of the soundtrack
 plays on.
 
 ## SFX and cries
@@ -95,7 +96,7 @@ Cry shapes: `{ file }`, a `{ base = "<species>", pitch?, length? }`
 derivation borrowing another cry's header, a raw
 `{ header, pitch, length }`, or a chip program via `ChipAsm.sfx`.
 
-## ChipAsm — authentic channel programs
+## ChipAsm: authentic channel programs
 
 `src.audio.ChipAsm` (a supported require) assembles note-event Lua
 tables into the same channel bytecode the ROM's own songs run on:
@@ -157,13 +158,35 @@ mod.hooks:wrap("music.select", function(next, song, ctx)
 end)
 ```
 
-Every song choice — map themes, battle themes, jingles, scenes — passes
+Every song choice (map themes, battle themes, jingles, scenes) passes
 through `music.select` (`ctx.reason`: `"map"`, `"battle"`, `"victory"`,
 `"once"`, `"direct"`; plus `mapId`, `mapSong`, `onBike`, `surfing`,
 `kind`, `trainerId`). `music.started` / `music.stopped` /
 `sound.played` announce what actually played.
 
 Worked path: [Tutorial 09](Tutorial-09-Custom-Music).
+
+## Gen 2 and Gen 3
+
+The four registries are shared names on every game. Keys are the selected
+game's own ids, so a portable mod registers its own songs and maps them per
+game rather than reusing a Gen 1 map id.
+
+| | Gen 1 | Gen 2 (Gold, Silver, Crystal) | Gen 3 (FRLG, RSE) |
+|---|---|---|---|
+| `music`, `sfx`, `cries`, `map_songs` | yes | yes, same `Data.audio` target | yes, played by `src/core/game3/mod_audio.lua` |
+| File-backed defs | yes | yes | yes |
+| ChipAsm defs | yes | yes | yes, through the Game Boy chip engine |
+| `audio` (v1) | deprecated | deprecated | no target |
+| `music.select` hook | yes | yes | no Gen 3 call site |
+
+On Gen 3 a row keyed by a native name replaces the cart sound: a song id
+such as `MUS_...`, an effect such as `SE_PIN`, or a species id for a cry.
+`map_songs` keys are Gen 3 map ids, and a mod song wins over the map
+header's music. Gen 3 has no vanilla records in these tables to `patch`, so
+a cry retune like the `PIKACHU` example above is Gen 1 and Gen 2 only; use
+`register` with a `file` instead. Check `mod:supports("hooks",
+"music.select")` before relying on the hook in an `api` 3 mod.
 
 ## Check and recover
 

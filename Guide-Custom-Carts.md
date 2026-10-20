@@ -2,7 +2,9 @@
 
 A custom cart is a named, version-pinned set of mods that plays as its
 own game. It has its own title, shell colour, label art and save slots,
-and the launcher lists it beside the base games. Two people running the
+and the launcher lists it under its base game. Any of the eleven games can
+be a base: Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen,
+Ruby, Sapphire or Emerald. Two people running the
 same cart run the same mods at the same versions.
 
 A cart carries no game data. It pins mods that live in their authors'
@@ -11,19 +13,21 @@ presentation the launcher needs to draw the cartridge.
 
 ## Player workflow
 
-1. Get the `.g1rcart` file for the cart version you want to play.
-2. In the launcher’s **Custom Carts** list, select **Import a cart** and
-   choose that file.
-3. Open the imported cart and select **Play**. Its saves are kept in the
-   cart’s own scope.
+1. Get the `.g1rcart` file for the cart version you want to play, and
+   import its base game's ROM first.
+2. On that game's card in the launcher, select **Custom Carts**, then
+   **Import .g1rcart** and choose the file. On Switch and PS4 copy it into
+   `imports/carts/` and select **Scan again** instead.
+3. Select **Use cart** on its row, then press the cart to play. Its saves
+   are kept in the cart's own scope.
 4. If the cart reports a missing pin, select **Install required mods** and
    retry after installation completes. If a pin cannot be downloaded, the
    cart page explains the **Break the seal** option and marks the save as
    modified; use that only when you understand the consequence.
 
-The launcher’s cart page is the player-facing source of truth. A **pin** is a
+The launcher's cart page is the player-facing source of truth. A **pin** is a
 specific mod release recorded by the cart. A **seal** controls whether the
-player can change the cart’s pinned set. A **sealed** custom cart is the
+player can change the cart's pinned set. A **sealed** custom cart is the
 approved bundle for link play; enabling loose mods beside it is a different
 state.
 
@@ -41,28 +45,34 @@ return {
 
 and carries a `format`/`formatVersion` header that `CartManifest.decode`
 checks before anything else. The label PNG is base64 inside that table,
-which is why a cart is far larger than its field list suggests -- the art
+which is why a cart is far larger than its field list suggests: the art
 has to travel with the cart, since a `.g1rcart` is the whole thing.
 
 Carts live in the `carts` folder of the save directory
 (`CartManifest.DIR`). Drop one in by hand and the launcher adopts it:
 `CartStore.list` scans the folder for files no registry entry covers and
-heals the registry from them. On desktop, **Import a cart** on the Custom
-Carts list opens a file picker instead.
+heals the registry from them. **Import .g1rcart** in the Custom Carts
+window opens the platform file picker instead. A cart is listed only
+under the game named by its `base`.
+
+From the launcher's MODS tab, **Save as cart** freezes the mods enabled
+for one game into a new cart.
 
 ## Fields
 
 | Field | Meaning |
 |---|---|
 | `id`, `title`, `version`, `author` | identity; `title` is what the launcher draws |
-| `base` | the game it plays as (`red`, `blue`, `yellow`, `gold`, `silver`, `crystal`) |
+| `summary`, `repo` | optional one-line blurb and `owner/name` source repo |
+| `base` | the game it plays as: any version id (`red` to `emerald`) |
+| `engine` | optional engine version range the cart needs |
 | `shell` | cartridge colour, `#rrggbb` |
 | `finish` | optional: `sparkle`, `holo`, or `sparkle+holo` |
 | `speeds` | optional: the game-speed multipliers this cart permits |
 | `seal` | `sealed`, `sealed+` or `open` |
 | `mods` | the pinned mods, 1 to 64 |
 | `load_order` | the order they load in |
-| `labelArt` | the embedded label PNG |
+| `label` | the label PNG path in the cart repo; the packed file embeds it as `labelArt` |
 
 `shell` and `finish` only affect how the cartridge is drawn. `speeds` and
 `seal` change what the player can do.
@@ -80,7 +90,7 @@ the cart's promise about what a run consists of.
 
 `sealed` is the competitive mode: a pin the cart ships switched off stays
 off, and nothing can be added. `sealed+` exists for the cart that wants to
-ship a mod configured but dormant -- a Nuzlocke ruleset at the author's
+ship a mod configured but dormant: a Nuzlocke ruleset at the author's
 preferred settings, off until the player wants it. `Loader.pinTogglable`
 (`src/mods/Loader.lua`) is the one rule that decides this, and both the
 in-game mod manager and the launcher ask it rather than deciding for
@@ -128,7 +138,7 @@ into the base game's slots.
 Settings that describe a playthrough follow the cart too: text speed,
 battle animations, battle style, the ruleset and the three speed
 multipliers layer over the global values while the cart runs. Everything
-else -- audio, video mode, key bindings, touch controls, language -- stays
+else (audio, video mode, key bindings, touch controls, language) stays
 global, because a rebound controller that vanished on every cart would be
 a bug rather than a feature.
 
@@ -146,7 +156,7 @@ it pins. The cart's page then offers two things:
   marks the save as modified.
 
 Reach for the first. Breaking the seal is for when a pin cannot be
-resolved at all -- a GameBanana pin the launcher cannot download, or a
+resolved at all: a GameBanana pin the launcher cannot download, or a
 `local` pin that points at a copy on the machine that built the cart.
 
 ## Publishing one
@@ -163,7 +173,8 @@ would record the mod's version as the cart's.
 
 ## Check and recover
 
-After **Import a cart**, the cart should appear in **Custom Carts** with its
-title and label, and **Play** should open that cart's save scope. If a pin is
+After **Import .g1rcart**, the cart should appear in its base game's
+**Custom Carts** window with its title and label, and playing it should open
+that cart's save scope. If a pin is
 missing, use **Install required mods** and retry; preserve the seal and record
 the exact missing pin if installation still fails.

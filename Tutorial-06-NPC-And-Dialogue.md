@@ -1,4 +1,4 @@
-# Tutorial 06 — NPC and dialogue
+# Tutorial 06: NPC and dialogue
 
 **Make:** Add a stationary character in Pallet Town who greets you when you talk to them.
 
@@ -31,7 +31,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 2. Describe the mod
 
-**Complete file — replace `tutorial_world/manifest.json`:**
+**Complete file: replace `tutorial_world/manifest.json`:**
 
 ```json
 {
@@ -50,7 +50,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 3. Write the change
 
-**Complete file — replace `tutorial_world/main.lua`:**
+**Complete file: replace `tutorial_world/main.lua`:**
 
 <!-- snippet: run -->
 ```lua

@@ -6,9 +6,10 @@ with [Tutorial 00](Tutorial-00-Your-First-Change).
 
 ## Find the error
 
-On desktop, press **F10** in the game to open the mod manager. Select the
-mod; a failed mod offers **VIEW ERROR..**. The manager's **ERRS** tab shows
-reported loader errors; `NO ERRORS` means that feed is empty, not that every
+Open the mod manager in the game: **F10** on Red, Blue and Yellow, or
+**MODS** in the START menu on Gold, Silver, Crystal and the Gen 3 games.
+Select the mod; a failed mod offers **VIEW ERROR..**. The manager's **ERRS**
+tab (**ERRORS** on Gen 3) shows reported loader errors; `NO ERRORS` means that feed is empty, not that every
 possible gameplay action has been tested. If you changed enablement there,
 use **APPLY & RESTART** when offered.
 
@@ -45,7 +46,7 @@ archive may contain a whole repository rather than an installable mod.
 | Row or symptom | Next step |
 |---|---|
 | Disabled | Enable it for the selected game and restart. |
-| Unsupported game / target | Use the game the author supports. Do not treat a forced override as proof of compatibility. |
+| Unsupported game / target (`NOT THIS GAME`) | The manifest's `games` does not claim this game; a mod with no `games` is Gen 1 only. Use the game the author supports. **TRY HERE ANYWAY** forces it for one game, which is not proof of compatibility. |
 | Missing dependency | Install the required mod/version listed in the error. |
 | Required import missing | Use the row's import control for the file specified by the author. |
 | Experimental | Read the mod's notes and explicitly enable it if you intend to try it. |
@@ -122,12 +123,13 @@ Do not expect an info log line to appear as in-game dialogue.
 
 ### Optional developer console
 
-For a Red source run, [enable developer mode](Guide-Developer-Setup#dev-mode).
+For a Red, Blue or Yellow source run, [enable developer mode](Guide-Developer-Setup#dev-mode).
+The Gen 2 and Gen 3 games have no console.
 Press the backtick key in-game to open the console, type an expression, and
 press Enter. Press backtick again to close it. This is a debugging tool,
 not a required part of the first mod.
 
-**Console input — not a `main.lua` file:**
+**Console input, not a `main.lua` file:**
 
 <!-- snippet: illustrative -->
 ```lua
@@ -170,14 +172,16 @@ Do not package bulk imported data dumps as a mod.
 
 ## The ROM will not import
 
-Use a supported US game file matching the selected game. The importer
+Use a supported US (English) game file matching the selected game. The importer
 checks the file's hash, a calculated summary used to recognize an accepted
 release. A renamed file is still the same data; renaming does not repair a
 mismatched dump or make a ROM hack supported.
 
 The current source's accepted games/revisions are listed in
 [`GameVersion.lua`](https://github.com/bryanthaboi/gen1recomp/blob/HEAD/src/core/GameVersion.lua).
-Red/Blue/Yellow are 1 MiB; Gold/Silver/Crystal are 2 MiB. Your installed
+Red/Blue/Yellow are 1 MiB; Gold/Silver/Crystal are 2 MiB; FireRed,
+LeafGreen, Ruby, Sapphire and Emerald are 16 MiB. Crystal and FireRed/LeafGreen
+accept revisions 1.0 and 1.1, Ruby/Sapphire 1.0 to 1.2. Your installed
 release's error is the guide to what it accepts. Do not delete all saved
 files to troubleshoot an import; follow the relevant import/re-import control.
 

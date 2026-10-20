@@ -1,14 +1,17 @@
 # Manifest reference
 
 Every mod is a directory under `mods/` with a `manifest.json` beside its
-entry file. Manifest v2 is a superset of v1: a manifest written for the
-first API still validates unchanged.
+entry file. A manifest written for an earlier API still validates unchanged:
+`api` 1 is lenient, `api` 2 is strict, and `api` 3 is strict plus the portable
+cross-generation surface ([Portable API 3](Concepts-Portable-API-3)).
 
 ## Smallest complete manifest
 
 **Where it goes:** save this as `manifest.json` in your mod folder, beside the
 Lua file named by `entry`. **Status:** this is a complete starting file for a
-new API 2 mod; add fields only when your mod needs their behavior.
+new API 2 mod; add fields only when your mod needs their behavior. Use
+`"api": 3` instead for a mod that should run on Gen 1, Gen 2 and Gen 3 from one
+entry file, and add a `games` list.
 
 ```json
 {
@@ -34,9 +37,11 @@ example.
 | `name` | string | required | display name in the manager |
 | `version` | string | required | your own version; semver if you want other mods to range-check it |
 | `entry` | string | required | Lua file run at load time, relative to the mod dir |
-| `api` | number | `1` | mod API this mod is written against; `2` is the current one |
+| `api` | integer | `1` | mod API this mod is written against: `1` lenient, `2` strict, `3` portable (see [API levels](#api-levels)); the engine provides `3` |
 | `priority` | number | `0` | lower loads first, after dependencies |
-| `games` | array | all Gen 1 games | which games the mod runs on: `"gen1"`, `"gen2"`, a version id (`"red"`, `"blue"`, `"yellow"`, `"gold"`), or `"all"` |
+| `games` | array | all Gen 1 games | which games the mod runs on ([tokens below](#the-games-field)) |
+| `gen2compat` | boolean | `false` | legacy spelling that adds the Gen 2 games to `games`; never needed with `games` |
+| `language` | boolean | `false` | declares a translation; online play checks the claim against what the mod writes (text, strings and font records only, no hooks, events or permissions) |
 | `dependencies` | array | `[]` | dependency entries ([formats below](#dependency-entry-formats)); enforced |
 | `optional_dependencies` | array | `[]` | same formats; ordering and `mod.find` only |
 | `dependency_sources` | object | none | `{ "dep_id": "owner/repo" }` GitHub fallbacks for entries that carry no repo hint of their own |
@@ -49,17 +54,61 @@ example.
 | `experimental` | boolean | `false` | when true, the mod stays off until the player enables it (with a confirm dialog) |
 | `profile` | string | `"content"` | `content`, `overhaul` or `total_conversion` |
 | `affects_link` | boolean | `true` unless `profile` is `content` | low-level cart fingerprint metadata; never permission for freely enabled loose-mod link play |
-| `permissions` | array | `[]` | `network`, `filesystem`, `engine_internals`, `steps`, `background` |
+| `log_url` | string | none | `https://` URL that `mod.postLog` reports to; needs the `network` permission (`api` 2 and up) |
+| `permissions` | array | `[]` | `network`, `filesystem`, `engine_internals`, `steps`, `background`, `compute` |
 | `required_imports` | array | `[]` | user-supplied files the mod needs; the mod does not load while one is missing ([details below](#required-user-supplied-files)) |
 | `optional_imports` | array | `[]` | user-supplied files that unlock optional functionality; same flow, never block loading |
+| `required_assets` | array | `[]` | installed importer asset packs the mod needs, `{ importer, pack, version? }`; the mod fails at load while one is missing or outside its range ([details below](#imported-asset-packs)) |
+| `optional_assets` | array | `[]` | same shape; never blocks loading |
 | `options_schema` | string | none | file declaring the mod's options; must exist |
 | `assets_transforms` | string | none | file declaring asset transforms; must exist |
 | `force_enable_env` | string | none | environment variable name; when set to `"1"` it re-enables the mod over a saved disable (for platform-bridge mods bundled with one build's launcher) |
 
-`api` above the number this engine provides is refused with
-`requires mod API <n>; this engine provides <m>`. An unknown `profile` or
-`permission` is a load error at `api = 2` and an attributed warning at
-`api = 1`, where it falls back to `content` and to no permission.
+`category` is a closed vocabulary (`TWEAK`, `BALANCE`, `CONTENT`, `QUEST`,
+`MECHANIC`, `GRAPHICS`, `LANGUAGE`, `AUDIO`, `UI`, `TOOL`, `TOTAL_CONVERSION`,
+`OTHER`; `GAMEPLAY` is an alias of `TWEAK`). An unknown value is a warning, not
+an error. Manifest strings are scrubbed to valid UTF-8, and every path field
+(`entry`, `options_schema`, `assets_transforms`, import `file`) is refused if
+it climbs out of the mod directory.
+
+## API levels
+
+`api` pins the contract the mod was written against. Absent means `1`.
+
+| `api` | Validation | Surface |
+|---|---|---|
+| `1` | lenient: an unknown `profile`, `permission` or `games` token is an attributed warning and falls back (`content`, no permission, dropped token) | the original `mod` object; Gen 1 names and shapes |
+| `2` | strict: the same violations are load errors | adds the later facades (`mod.storage`, `mod.fetch`, `mod.job`, checkpoints, `log_url`) |
+| `3` | strict, plus portable | `mod.content`, `mod.events`, `mod.hooks`, `mod.world` and `mod.battle` become the portable services, and `mod:supports` exists |
+
+`api` above the number this engine provides (`3`, `Version.modApi`) is
+refused with `requires mod API <n>; this engine provides <m>`. `api` 3 is
+opt-in per mod; the 1 and 2 contracts do not change.
+
+## The games field
+
+`games` is an array of tokens, case-insensitive, resolved against the game list
+in `src/core/GameVersion.lua` (`src/mods/ModTargets.lua`):
+
+| Token | Covers |
+|---|---|
+| `"gen1"` | Red, Blue, Yellow |
+| `"gen2"` | Gold, Silver, Crystal |
+| `"gen3"` | FireRed, LeafGreen, Ruby, Sapphire, Emerald |
+| `"frlg"` | FireRed, LeafGreen (a layout-family token) |
+| `"rse"` | Ruby, Sapphire, Emerald (a layout-family token; the Hoenn games) |
+| a version id | `"red"`, `"blue"`, `"yellow"`, `"gold"`, `"silver"`, `"crystal"`, `"firered"`, `"leafgreen"`, `"ruby"`, `"sapphire"`, `"emerald"` |
+| `"all"` | every game |
+
+The resolved list is stored in launcher order. A manifest with no `games` and no
+`gen2compat` covers Red, Blue and Yellow only, which is exactly what it
+meant before the key existed; it is never inferred for Gen 2 or Gen 3. The
+loader gates per version, so `"games": ["blue"]` does not load on Red; a mod
+that names no game of the running generation is left out of that boot entirely
+(the manager shows `ENABLED (NOT THIS GAME)`), and the player can force it with
+`TRY HERE ANYWAY`. A hard dependency that does not run on the current game
+takes its dependents down with it as a skip. Details:
+[Compatibility](Concepts-Compatibility).
 
 ### Player link rule
 
@@ -133,6 +182,18 @@ are merged (first-wins on duplicate entries) before conflict checks run.
 A dependency cycle fails exactly the mods in the cycle. Mods beside it load
 normally.
 
+## Imported asset packs
+
+`required_assets` and `optional_assets` name packs that the launcher's
+IMPORTERS tab exported from a dump the player supplied; one import serves every
+mod that declares it. Each entry is `{ importer, pack, version? }` where
+`importer` and `pack` are lowercase `[a-z0-9_-]` ids and `version` is an
+optional semver range on the pack's export version. A missing or out-of-range
+required pack fails the mod at load with a pointer to the IMPORTERS tab; an
+optional pack is yours to feature-detect. Read them with `mod.packs`
+([Mod Object](Reference-Mod-Object#assets-and-files)), which can only address
+packs you declared. Duplicate `importer/pack` pairs are refused.
+
 ## Required user-supplied files
 
 `required_imports` and `optional_imports` keep copyrighted or otherwise
@@ -199,6 +260,7 @@ sandbox's fixed rules.
 | `steps` | `mod.steps`, the native real-world step bridge on iOS/Android; without it `available()` answers `false` and `sync`/`poll` raise |
 | `background` | `mod.job`, background compute on an engine-owned worker |
 | `filesystem` | legacy disclosure; there is no raw filesystem grant, because `mod.storage` and the asset-transform root cover every legitimate write |
+| `compute` | allows `love.thread`, which is otherwise refused in the sandbox |
 | `engine_internals` | requiring or patching modules outside the mod API |
 
 Run with `POKEPORT_DEV=1` while developing: a mod that requires a private

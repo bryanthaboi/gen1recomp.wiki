@@ -66,6 +66,11 @@ For a worked example, see [Modding Basics](Modding-Basics).
 | Middleware | A chain of functions processing an operation; see [Events and Hooks](Concepts-Events-And-Hooks). |
 | Facade | A supported interface that hides differences in underlying engine objects. |
 | Adapter | Code translating between interfaces or versions. |
+| Portable API / API 3 | The opt-in mod API level (`"api": 3`) that gives one entry file the same names, record shapes and units on Gen 1, 2 and 3. See [Portable API 3](Concepts-Portable-API-3). |
+| Unified record / canonical record | The shared Gen 1-shaped form of a species, move, item, trainer or encounter that an API 3 mod reads and writes; the engine translates it to the booted game's native table. |
+| Capability query | `mod:supports(surface, name)`: asks an API 3 mod whether a content registry, world method, hook or event exists on the booted game. |
+| Native version | The game version whose own code raises a hook or event; a hook or event can be native to some versions and silent on others. |
+| Detached record | A copy returned by a read; changing it does not change the game. Apply changes with a write method. |
 | Serialization | Turning live data into a storable format; restoring it is deserialization. |
 
 ## Timing, saves, and compatibility
@@ -74,6 +79,8 @@ For a worked example, see [Modding Basics](Modding-Basics).
 |---|---|
 | Vanilla | The game's behavior without active mod changes. |
 | Lifecycle | The stages of loading, running, and saving. |
+| Strict / lenient (API level) | `api` 2 and 3 treat schema and manifest violations as load errors; `api` 1 logs a warning and keeps loading. |
+| Gate (registry or mod) | A refusal by routing. A registry with no home on the booted game drops and reports the write; a mod that does not claim the game is skipped. |
 | Entry function | The function returned by a mod's `main.lua`, called during mod loading. |
 | Runtime / live game | The running game after startup, when a world/save can be available. |
 | Freeze | The point after which content registrations cannot be changed until a reload. |
@@ -104,7 +111,12 @@ change does not bypass that requirement. Follow [Link Play](Guide-Link-Play).
 
 | Word | Meaning here |
 |---|---|
-| Gen 1 / Gen 2 | The first/second generation of Pokemon games. This wiki's introductory examples target Red. |
+| Gen 1 / Gen 2 / Gen 3 | The first, second and third generation of Pokemon games: Red/Blue/Yellow, Gold/Silver/Crystal, and the Game Boy Advance games (FireRed, LeafGreen, Ruby, Sapphire, Emerald). This wiki's introductory examples target Red. |
+| Gold / Gen 2 | Shorthand for the Gold, Silver and Crystal games, which share one engine. |
+| RSE / Hoenn | Ruby, Sapphire and Emerald. `rse` is a manifest `games` token for them; FRLG (FireRed and LeafGreen) is the Kanto pair. |
+| `games` | The manifest list of generations or version ids a mod claims, such as `gen1`, `gen3`, `rse` or `emerald`. |
+| Metatile | Gen 3's 16-pixel map unit; Gen 3 blocks are 16 px where Gen 1 and Gen 2 use 32 px. |
+| GBA | Game Boy Advance, the platform of the Gen 3 games; its frame is 240x160. |
 | NPC | Non-player character: a person in the game controlled by the game. |
 | Sprite | A game image for a character or creature. |
 | Palette | A selected set of colors used to draw an image. |

@@ -2,8 +2,8 @@
 
 `tools/cartkit.py` is the cart-author command line: scaffold, validate,
 pin, pack, add-release-workflow, selftest. Python 3, no other
-dependencies -- unlike [modkit](Guide-Modkit) it never drives the engine,
-so it runs anywhere.
+dependencies (unlike [modkit](Guide-Modkit) it never drives the engine,
+so it runs anywhere).
 
 ```sh
 python3 tools/cartkit.py <subcommand> [args]
@@ -31,12 +31,12 @@ fails, fix the named field or pin and rerun it. If an existing workflow or
 label would be overwritten, stop and inspect it before using `--force`.
 
 The cart repo is the directory containing `cart.json`, `label.png`, and
-`README.md`. It is separate from the engine’s `mods/` directory when you use
+`README.md`. It is separate from the engine's `mods/` directory when you use
 `--into` or a path outside the engine checkout.
 
 A cart repo holds `cart.json`, `label.png`, a `README.md`, a
 `CHANGELOG.md` and a release workflow. The built `.g1rcart` is an output,
-not a source file -- see [Custom Carts](Guide-Custom-Carts) for what that
+not a source file; see [Custom Carts](Guide-Custom-Carts) for what that
 file is.
 
 ## scaffold
@@ -50,12 +50,18 @@ python3 tools/cartkit.py scaffold my_cart --base gold --seal sealed+ \
 Writes a new cart repo with a `cart.json` carrying a placeholder pin, a
 generated `label.png` in the shell colour, and the release workflow.
 Flags: `--title` (1..48 characters), `--author`, `--summary` (<=120),
-`--base red|blue|yellow|gold|silver|crystal`, `--shell "#rrggbb"`,
+`--base` (any version id: `red`, `blue`, `yellow`, `gold`, `silver`,
+`crystal`, `firered`, `leafgreen`, `ruby`, `sapphire`, `emerald`; default
+`red`), `--shell "#rrggbb"`,
 `--seal sealed|sealed+|open`, `--github owner/repo`, `--into DIR`,
 `--force`.
 
 Replace the placeholder pin with a real one before validating; `pin`
 drops it for you.
+
+A pinned mod loads only when its manifest `games` covers the cart's `base`
+version, as with any mod on that game (see [Portable Mods](Guide-Portable-Mods) for one mod
+across Gen 1, 2 and 3).
 
 ## pin
 
@@ -118,8 +124,8 @@ packed cart.
 python3 tools/cartkit.py pack my_cart
 ```
 
-Writes `<id>-<version>.g1rcart` into the working directory: the manifest,
-the pins and the label PNG base64'd inline. `--online` and
+Writes `<id>-<version>.g1rcart` into the working directory (or `-o PATH`):
+the manifest, the pins and the label PNG base64'd inline. `--online` and
 `--no-download` behave as they do for validate.
 
 ## add-release-workflow

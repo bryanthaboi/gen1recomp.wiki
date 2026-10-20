@@ -11,7 +11,7 @@
 
 **Playing**
 
-- [Link Play — launcher](Guide-Link-Play)
+- [Link Play - launcher](Guide-Link-Play)
 - [Save Editor](Guide-Save-Editor)
 - [Custom Carts](Guide-Custom-Carts)
 
@@ -45,6 +45,7 @@
 - [Data Model](Concepts-Data-Model)
 - [Save Model](Concepts-Save-Model)
 - [Compatibility](Concepts-Compatibility)
+- [Portable API 3](Concepts-Portable-API-3)
 
 **Recipes and reference**
 
@@ -66,4 +67,5 @@
 - [Link Compatibility](Guide-Link-Compatibility)
 - [Total Conversions](Guide-Total-Conversions)
 - [Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2)
+- [Portable Mods (Gen 1, 2, 3)](Guide-Portable-Mods)
 - [Docs Style Guide](Guide-Style)

@@ -1,4 +1,4 @@
-# Tutorial 10 — New mechanic
+# Tutorial 10: New mechanic
 
 **Make:** Create a curse status that removes HP over time, and receive an Abra that can apply it.
 
@@ -29,7 +29,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 2. Describe the mod
 
-**Complete file — replace `tutorial_10/manifest.json`:**
+**Complete file: replace `tutorial_10/manifest.json`:**
 
 ```json
 {
@@ -48,7 +48,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 3. Write the change
 
-**Complete file — replace `tutorial_10/main.lua`:**
+**Complete file: replace `tutorial_10/main.lua`:**
 
 <!-- snippet: run -->
 ```lua

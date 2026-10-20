@@ -147,7 +147,7 @@ alphabet without replacing the screen:
 **Example status: illustrative insertion; add this hook to the complete translation mod after the glyph setup.**
 <!-- snippet: illustrative -->
 ```lua
-mod.hooks:on("ui.naming.grid", function(base, ctx)
+mod.hooks:wrap("ui.naming.grid", function(next, base, ctx)
   return ctx.lower and MY_LOWER or MY_UPPER
 end)
 ```
@@ -192,11 +192,38 @@ python3 tools/modkit.py translation francais --refresh
 and parks anything whose key no longer exists in an `ORPHANED` comment
 block at the end of the catalog rather than deleting your work.
 
+## Gen 2 and Gen 3
+
+The generator writes an `api` 2 mod. Its manifest claims `"games": ["gen1",
+"gen3"]` when this machine has an imported Gen 3 cache, and `["gen1"]`
+otherwise. Gen 2 is not harvested.
+
+- **Gen 1.** Everything above. The dialogue, name and status catalogs come
+  from the Gen 1 dataset.
+- **Gen 3.** With a FireRed, LeafGreen, Ruby, Sapphire or Emerald cache
+  imported (or `POKEPORT_IDENTITY` pointing at the identity that holds one),
+  `lang/strings.lua` also gets every Gen 3 ROM text line, keyed by its ROM
+  label (`gText_*`, `sText_*`, `STRINGID_*`, `table[i]`), plus Easy Chat
+  groups and words (`easyChat.group[N]`, `easyChat.word[N]`). The English is
+  in the worksheet only. A key spelled as ROM English fails `modkit lint`
+  (MK306); `--refresh` moves old English keys to labels. A refresh with no
+  Gen 3 cache found stops rather than drop those entries.
+- **Gen 3 font.** `font` pages use the image alpha as an 8x8 glyph mask
+  with `base` below `0x400`; a `charmap:` row maps one character only (a
+  multi-character sequence is ignored with a warning). `--pixel-font`
+  registers the `ttf` entry, which covers ASCII, Latin-1 and Latin
+  Extended-A. The `field` text-box theme has no Gen 3 target.
+- **Gen 2 (Gold, Silver, Crystal).** Translate by hand from an `api` 2 or `api` 3 mod
+  that declares `gen2`: `text` (script text, routed to Gold's own table),
+  `rom_text` (label-keyed engine prose from `src/core/RomText.lua`), and
+  `strings` and `font` on their shared Gen 1 targets. `ui.naming.grid` is
+  raised on all three generations.
+
 ## See also
 
-- [[Guide-Art-Pipeline]] for how glyph pages sit alongside the other art
-- [[Reference-Registries]] for `strings`, `text`, `font`
-- [[Reference-Hooks]] for `ui.naming.grid`
+- [Art pipeline](Guide-Art-Pipeline) for how glyph pages sit alongside the other art
+- [Reference: Registries](Reference-Registries) for `strings`, `text`, `font`
+- [Reference: Hooks](Reference-Hooks) for `ui.naming.grid`
 
 ## Check and recover
 

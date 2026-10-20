@@ -1,4 +1,4 @@
-# Tutorial 04 — New item and ball
+# Tutorial 04: New item and ball
 
 **Make:** Put MODBERRY and a working MODBALL on the Viridian Mart shelf.
 
@@ -29,7 +29,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 2. Describe the mod
 
-**Complete file — replace `tutorial_04/manifest.json`:**
+**Complete file: replace `tutorial_04/manifest.json`:**
 
 ```json
 {
@@ -48,7 +48,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 3. Write the change
 
-**Complete file — replace `tutorial_04/main.lua`:**
+**Complete file: replace `tutorial_04/main.lua`:**
 
 <!-- snippet: run -->
 ```lua

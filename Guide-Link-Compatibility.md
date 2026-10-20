@@ -58,11 +58,45 @@ with a clear README and test that cart through the launcher. Put the player
 instructions in the cart documentation; keep registry and hook details in
 their specialist guides.
 
-The `affects_link` manifest field and the internal fingerprint machinery are
-implementation details that must not be presented as a way for players to
-make loose mods linkable. Before documenting any author-facing decision table
-about that field, verify the current loader and launcher policy against the
-release being documented.
+Online rooms boot a clean simulation. A vanilla room turns every mod off
+except verified translations; a cart room loads only the cart’s pinned mods.
+What counts as staying out of the way:
+
+| Game | What stays on online |
+| --- | --- |
+| Red, Blue, Yellow, Gold, Silver, Crystal | A mod with `"language": true`, `"affects_link": false`, no permissions, that only writes `text`, `strings` or `font` and subscribes no hooks or events. |
+| FireRed, LeafGreen, Ruby, Sapphire, Emerald | Any mod with no permissions, no hooks, no events and no migrations whose writes are cosmetic: `text`, `rom_text`, `strings`, `font`, `sprites`, `palettes`, `icons`, `battle_anims`, `render_pipelines`, `music`, `sfx`, `cries`, `audio`, `map_songs`, `battle_sprite_scales`, `transitions`, or a `patch` of only a name, description or dex entry on `pokemon`, `moves` and `items`. |
+
+The `language` flag is only a claim; the engine checks the ops the mod
+actually registered. The `affects_link` manifest field and the fingerprint
+machinery are implementation details and are not a way for players to make
+loose mods linkable.
+
+### What the profile pins
+
+Every lobby and room carries a profile, compared field by field. The launcher
+greys out a row and prints the first field that differs:
+
+| Text | Meaning |
+| --- | --- |
+| `engine differs` | Gen 1, 2 and 3 battle engines do not mix in one room |
+| `engine version differs` | the two builds are different releases |
+| `mod api differs` | the two builds have a different mod API major (currently 3) |
+| `arena kind differs` | one side is vanilla, the other a cart |
+| `ruleset differs` | the host-dealt rulebook is not the same |
+| `data differs` | the merged game data hash differs |
+| `cart differs`, `cart version differs`, `cart hash differs` | the sealed cart is not the same release |
+
+Link protocol and mod API are separate numbers: the link protocol (currently
+3) is the wire handshake, and the mod API (currently 3) is the manifest `api`
+level. Both are stamped in `src/core/Version.lua`. On the local-network
+handshake, mismatched link protocols or generations are refused outright, and
+mismatched engine releases may still trade but not battle.
+
+### API 3 mods and link
+
+Putting `"api": 3` in a manifest does not change any of this. A portable mod
+is judged by what it registers, on whichever generation the room runs.
 
 ## Troubleshooting
 
@@ -90,7 +124,9 @@ instrumentation, but they do not override the launcher’s cart policy.
 
 This guide intentionally documents the current launcher/cart rule. Older
 notes that describe direct UDP host addresses, arbitrary loose-mod pairing, or
-player-facing fingerprint verdicts are not a supported setup path. Verify any
+player-facing fingerprint verdicts are not a supported setup path. Local
+network linking from the in-game Cable Club on Red, Blue and Yellow still
+exists; it negotiates by comparing both sides’ fingerprints. Verify any
 future compatibility text against the launcher before publishing it.
 
 ## Check and recover

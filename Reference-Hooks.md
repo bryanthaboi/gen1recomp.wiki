@@ -20,7 +20,8 @@ current arguments unchanged.
 | Movement, warps, palette, or time of day | [World](#world) |
 | Music, rendering, or an overlay | [Presentation and audio](#presentation-and-audio) |
 | Scripts, save flow, menus, or cart link fingerprints | [Scripts, saves, UI, link](#scripts-saves-ui-link) |
-| Gold-only mechanics | [Gen 2 (Gold) hooks](#gen-2-gold-hooks) |
+| Shininess, gender, held items, breeding, the phone | [Gen 2 and Gen 3 hooks](#gen-2-and-gen-3-hooks) |
+| Window layout, raw keyboard, gamepad and wheel input | [Engine, input and process lifecycle](#engine-input-and-process-lifecycle) |
 
 **Where code goes:** call `mod.hooks:wrap` in your mod entry file. **Status:**
 each hook table is the exact contract. For an ordinary value-returning hook,
@@ -33,50 +34,72 @@ In a signature such as `ctx = { battle, move }`, `ctx` is a table with those
 named fields. Multiple names in a Returns cell mean the wrapper returns those
 values in that order. `A | B` means either form is accepted.
 
-**Almost every hook on this page fires on Gold as well as on Red, Blue and
-Yellow.** The exceptions are called out where they appear:
-`trainer.before_battle`, `battle.menu_auxiliary`,
-`battle.caught_marker_visible`, `battle.move_grid_navigation` and
-`ui.party.grid_navigation` currently have Gen 1 call sites only. Most of
-the rest have an explicit Gen 2 call site beside the Gen 1 one; the
-remainder are raised from code both generations share (`music.select`,
-`music.volume`, `pokemon.icon`, `screen.render_visible`, `zoom.range`,
-`link.fingerprint`, the `core.*`, `input.*` and `render.*` hooks), and 5
-are Gold-only because the mechanic is. See
-[Gen 2 (Gold) hooks](#gen-2-gold-hooks) at the foot of this page for
-those, and for the handful of payloads that gain a key on Gold. A mod that
-subscribes to a hook needs no generation branch and no `engine_internals`
-permission; see
-[Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2) for the
-parts of the engine where that stops being true.
+## Which games raise it
+
+Hook names are shared across generations; nothing is prefixed per game. The
+**Games** column uses `1` = Red, Blue, Yellow, `2` = Gold, Silver, Crystal and
+`3` = FireRed, LeafGreen, Ruby, Sapphire, Emerald. `all*` marks a seam in shared
+engine code (audio, renderer, state stack, launcher, link fingerprint). The
+rows are held to the source by `tests/engine/gate_gen2_mod_api.lua` and
+`tests/engine/gate_gen3_mod_api.lua`, which fail when a call site appears or
+disappears without the list changing.
+
+- Wrapping a hook a game never calls is legal and the wrapper simply never
+  fires, so one source file loads on every game. A subscriber needs no
+  generation branch and no `engine_internals` permission.
+- Where a payload differs by generation the page says so: Gen 2 adds keys
+  beside the Gen 1 ones, and Gen 3 passes native Gen 3 battle and party
+  records. Branch on `mod.generation` or on the keys you find.
+- On a mod with `"api": 3`, `mod:supports("hooks", name)` answers per game
+  version and the boundary converts record-valued payloads to the portable
+  shape ([Portable API 3](Concepts-Portable-API-3)).
+- Gen 3 has no phone, radio or apricorns, and no `world.tod`, `map.palette`,
+  `transition.style` or `intro.oak_speech.build` seam; those stay Gen 1 and
+  Gen 2 hooks.
+- Hooks marked Gen 2 and Gen 3 only exist because both generations have the
+  mechanic (shininess, gender, held items, breeding, the enemy's switch or item
+  turn). See [Gen 2 and Gen 3 hooks](#gen-2-and-gen-3-hooks).
+- `battle.style`, `catch.nickname`, `catch.party_full` and `transition.style`
+  are in the portable catalog, and `mod:supports("hooks", name)` answers from
+  their call sites: the first three are true on Gen 1 only, `transition.style` on
+  Gen 1 and Gen 2. Wrapping one on a game without the site is legal and never
+  fires. `mod.options_changed` is likewise catalogued and true on every game.
+- For the parts of the engine where a Gen 1 mod stops working unchanged, read
+  [Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2).
 
 ## Battle
 
-| Hook | Wrapper receives (after `next`) | Returns | Call site |
-|---|---|---|---|
-| `battle.accuracy` | `ctx = { battle, ruleset, move, user, target, rng }` | `true` on hit | `src/battle/BattleState.lua` (`accuracyRoll`) |
-| `battle.damage` | `ctx = { battle, ruleset, user, target, move, opts, rng }` | `damage, { crit, typeMult }` | `src/battle/BattleState.lua` (`computeDamage`) |
-| `battle.crit` | `ctx = { ruleset, attacker, moveId, rng, highCrit }` | `true` on crit | `src/battle/Damage.lua` |
-| `battle.turn_order` | `playerBattler, playerMove, enemyBattler, enemyMove, ctx = { rng, invertTie? }` | `true` when the player moves first | `src/battle/BattleState.lua`; also `src/link/LinkBattle.lua` (must stay deterministic across peers) |
-| `battle.enemy_action` | `battle` | the enemy action | `src/battle/BattleState.lua` (`enemyAction` — the whole AI choke point) |
-| `battle.run` | `ctx = { battle, pSpd, eSpd, attempts, rng }` | `true` on escape | `src/battle/BattleState.lua` (`runRoll`) |
-| `catch.rate` | `ball, mon, def, opts = { rng, rateOverride, battle }` | `caught, shakes` | `src/battle/BattleState.lua` (`catchAttempt`) |
-| `trainer.party` | `trainerClass, partyIndex, party` | the party list (`{ { species, level }, ... }`) | `src/battle/BattleState.lua` (trainer battle setup) |
-| `trainer.before_battle` | `game, context = { trainerClass, partyIndex, mapId, npcId }, continue` | `true` to claim the engagement; anything else starts it now | `src/world/OverworldController.lua` (`prepareTrainerBattle`) — Gen 1 only |
-| `exp.gain` | `ctx = { defeatedDef, level, isTrainer, participants, traded, mon }` | the exp number | `src/battle/Experience.lua` |
-| `battle.exp_award` | `ctx = { battle, participants, alive, applyShare }` | nothing: award exp via `ctx.applyShare(mon, split, announce)`; `next(ctx)` is the whole vanilla participant/EXP.ALL split | `src/battle/BattleState.lua` (`awardExp`); Gold: `src/battle/gen2/Battle.lua` |
-| `battle.catch_exp` | `ctx = { battle }` | `true` to grant exp for a successful catch (vanilla catches never do) | `src/battle/BattleState.lua` (catch path); Gold: `src/battle/gen2/Battle.lua` |
-| `battle.low_health_alarm` | `ctx = { on, battle }` | nothing: vanilla starts/stops the siren loop from `ctx.on`; wrap to reshape the toggle | `src/battle/BattleState.lua`; Gold adds `ctx.data` (`src/ui/gen2/BattleState.lua`) |
-| `battle.menu_auxiliary` | `game, context = { kind = "wild"\|"trainer" }` | `true` to consume START at a settled player-decision boundary; default `false`, START stays inert | `src/battle/BattleState.lua` (battle menu, gated by `BattleSafety.inspect`) - Gen 1 only |
-| `battle.bottom_ui_visible` | `state` | boolean, default `true`; `false` hides the battle text/menu layer. Text boxes pushed above a battle inherit a `false` result | `src/battle/BattleState.lua`; Gold: `src/ui/gen2/BattleState.lua` |
-| `battle.status_hud_visible` | `state` | boolean, default `true`; `false` hides the HP/status panels | same sites as `battle.bottom_ui_visible` |
-| `battle.caught_marker_visible` | `state` (the battle) | `true` draws a caught Ball marker beside the enemy name; asked only in wild/Safari battles when the species is already owned; default `false` | `src/battle/BattleState.lua` (`caughtMarkerVisible`) - Gen 1 only |
-| `battle.move_grid_navigation` | `state` | `true` enables left/right grid movement on the move list (already on in the wide layout); default `false` | `src/battle/BattleState.lua` (`moveGridNavigation`) - Gen 1 only |
-| `pokemon.sprite` | `path, ctx = { species, side = "front"\|"back", kind, mon?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (battle + menus) |
-| `pokemon.icon` | `path, ctx = { species, mon, name?, data, kind = "icon" }` | party-icon image path | `src/pokemon/Sprites.lua` / `PartyMenu` |
-| `player.sprite` | `path, ctx = { side = "back"\|"front", kind, demo, battle?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (`playerPath`) — battle, intro, trainer card, Hall of Fame |
+| Hook | Games | Wrapper receives (after `next`) | Returns | Call site |
+|---|---|---|---|---|
+| `battle.accuracy` | 1 2 3 | `ctx = { battle, ruleset, move, user, target, rng }` | `true` on hit | `src/battle/BattleState.lua` (`accuracyRoll`) |
+| `battle.damage` | 1 2 3 | `ctx = { battle, ruleset, user, target, move, opts, rng }` | `damage, { crit, typeMult }` | `src/battle/BattleState.lua` (`computeDamage`) |
+| `battle.crit` | 1 2 3 | `ctx = { ruleset, attacker, moveId, rng, highCrit }` | `true` on crit | `src/battle/Damage.lua` |
+| `battle.turn_order` | 1 2 3 | `playerBattler, playerMove, enemyBattler, enemyMove, ctx = { rng, invertTie? }` | `true` when the player moves first | `src/battle/BattleState.lua`; also `src/link/LinkBattle.lua` (must stay deterministic across peers) |
+| `battle.enemy_action` | 1 2 3 | `battle` | the enemy action | `src/battle/BattleState.lua` (`enemyAction` - the whole AI choke point) |
+| `battle.run` | 1 2 3 | `ctx = { battle, pSpd, eSpd, attempts, rng }` | `true` on escape | `src/battle/BattleState.lua` (`runRoll`) |
+| `catch.rate` | 1 2 3 | `ball, mon, def, opts = { rng, rateOverride, battle }` | `caught, shakes` | `src/battle/BattleState.lua` (`catchAttempt`) |
+| `trainer.party` | 1 2 3 | `trainerClass, partyIndex, party` | the party list (`{ { species, level }, ... }`) | `src/battle/BattleState.lua` (trainer battle setup) |
+| `trainer.before_battle` | 1 2 3 | `game, context = { trainerClass, partyIndex, mapId, npcId }, continue` | `true` to claim the engagement; anything else starts it now | `src/world/OverworldController.lua` (`prepareTrainerBattle`); Gold `src/world/gen2/World.lua`; Gen 3 `src/core/game3/battle_bridge.lua` |
+| `exp.gain` | 1 2 3 | `ctx = { defeatedDef, level, isTrainer, participants, traded, mon }` | the exp number | `src/battle/Experience.lua` |
+| `battle.exp_award` | 1 2 3 | `ctx = { battle, participants, alive, applyShare }` | nothing: award exp via `ctx.applyShare(mon, split, announce)`; `next(ctx)` is the whole vanilla participant/EXP.ALL split | `src/battle/BattleState.lua` (`awardExp`); Gold: `src/battle/gen2/Battle.lua` |
+| `battle.catch_exp` | 1 2 3 | `ctx = { battle }` | `true` to grant exp for a successful catch (vanilla catches never do) | `src/battle/BattleState.lua` (catch path); Gold: `src/battle/gen2/Battle.lua` |
+| `battle.low_health_alarm` | 1 2 3 | `ctx = { on, battle }` | nothing: vanilla starts/stops the siren loop from `ctx.on`; wrap to reshape the toggle | `src/battle/BattleState.lua`; Gold adds `ctx.data` (`src/ui/gen2/BattleState.lua`) |
+| `battle.menu_auxiliary` | 1 2 3 | `game, context = { kind = "wild"\|"trainer" }` | `true` to consume START at a settled player-decision boundary; default `false`, START stays inert | `src/battle/BattleState.lua` (battle menu, gated by `BattleSafety.inspect`) |
+| `battle.bottom_ui_visible` | 1 2 3 | `state` | boolean, default `true`; `false` hides the battle text/menu layer. Text boxes pushed above a battle inherit a `false` result | `src/battle/BattleState.lua`; Gold: `src/ui/gen2/BattleState.lua` |
+| `battle.charge_required` | 1 2 3 | `ctx = { battle, user, target, move, charge = true, isCalled }` | `ctx.charge` result: `false` skips only the initial charge turn and continues through the ordinary move pipeline; call `next(ctx)` to keep it. Not asked on the release turn or when the ruleset already skips charging (Solarbeam in sun) | `src/battle/BattleState.lua`; Gold `src/battle/gen2/Battle.lua`; Gen 3 `src/core/game3/battle/engine.lua` |
+| `battle.status_hud_visible` | 1 2 3 | `state` | boolean, default `true`; `false` hides the HP/status panels | same sites as `battle.bottom_ui_visible` |
+| `battle.caught_marker_visible` | 1 2 3 | `state` (the battle) | `true` draws a caught Ball marker beside the enemy name; asked only in wild/Safari battles when the species is already owned; default `false` | `src/battle/BattleState.lua` (`caughtMarkerVisible`) |
+| `battle.move_grid_navigation` | 1 2 3 | `state` | `true` enables left/right grid movement on the move list (already on in the wide layout); default `false` | `src/battle/BattleState.lua` (`moveGridNavigation`) |
+| `battle.field_residual` | 1 2 3 | `context = { field = { weather, tokens }, battlers = { player, enemy }, turn }` (detached, data only) | a list of rows `{ side = "player"\|"enemy", amount, message? }`; start from `next(context)`. `amount` is a positive integer, damage is clamped to current HP, invalid rows are ignored | `src/battle/BattleState.lua` (after status residuals, before field-token expiry and `battle.turn_ended`); Gold `src/battle/gen2/Battle.lua` (`applyFieldResiduals`); Gen 3 `src/core/game3/battle/residuals.lua` |
+| `battle.enemy_switch_or_item` | 2 3 | `battle` | `true` when the foe spent the turn on a switch or item, or an action table `{ kind = "switch", index }` / `{ kind = "item", item }` for the engine to perform. Link battles never ask | Gold `src/battle/gen2/Battle.lua` (`enemyTrySwitchOrItem`); Gen 3 `src/core/game3/battle/ai.lua` (`switchOrItem`) |
+| `battle.style` | 1 | `battle` | `"set"` or `"shift"`; anything else is the vanilla OPTION answer | `src/battle/BattleState.lua` (the free-switch offer after the foe faints) |
+| `catch.nickname` | 1 | `mon, ctx = { battle, name, game }` | `false` keeps the species name, a string is the nickname (clipped to 10 characters, no prompt), anything else asks as usual | `src/battle/BattleState.lua` (`AskName` after a capture) |
+| `catch.party_full` | 1 | `ctx = { battle, mon, name, game }` | truthy takes custody (nothing is deposited; `pokemon.caught` reports `destination = "mod"`), falsy deposits to the box as the cart does | `src/battle/BattleState.lua` (before `SendNewMonToBox`) |
+| `pokemon.sprite` | 1 2 3 | `path, ctx = { species, side = "front"\|"back", kind, mon?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (battle + menus) |
+| `pokemon.icon` | 1 2 3 | `path, ctx = { species, mon, name?, data, kind = "icon" }` | party-icon image path | `src/pokemon/Sprites.lua` / `PartyMenu` |
+| `player.sprite` | 1 2 | `path, ctx = { side = "back"\|"front", kind, demo, battle?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (`playerPath`) - battle, intro, trainer card, Hall of Fame |
 
-`pokemon.sprite` / `pokemon.icon` stay live after content freeze — the
+`pokemon.sprite` / `pokemon.icon` stay live after content freeze - the
 way to swap skins mid-session without patching registries. Persist the
 choice on the mon (a bag field, `mod.save`, etc.) and read it from
 `ctx.mon`:
@@ -126,10 +149,10 @@ pipeline as the vanilla one, so a replacement back pic keeps the SGB
 recolor, the fade-to-white on transitions, the transparent-padding
 measurement that keeps feet flush on the text-box top, and
 `battle_sprite_scales` lookups (register *your* path to rescale it). The
-back pic is resolved once, in `BattleState:enter` — a change made
+back pic is resolved once, in `BattleState:enter` - a change made
 mid-battle shows on the next one.
 
-Example — a global difficulty scaler:
+Example - a global difficulty scaler:
 
 <!-- snippet: run -->
 ```lua
@@ -145,7 +168,7 @@ end)
 ### Deferring a trainer battle
 
 `trainer.before_battle` is the gate every overworld trainer engagement
-passes through — the sight-line walk-up and an A press on a trainer both
+passes through - the sight-line walk-up and an A press on a trainer both
 reach it (`OverworldState.prepareTrainerBattle`,
 `src/world/OverworldController.lua`). It is the one hook on this page
 whose wrapper is handed a continuation instead of a value:
@@ -161,7 +184,7 @@ end)
 ```
 
 Return `true` and the engagement is yours: the engine builds no battle
-and waits for `continue`. Return anything else — or just call `next` —
+and waits for `continue`. Return anything else - or just call `next` -
 and the battle starts immediately, exactly as vanilla. `continue` is
 one-shot: the first call wins and returns `true`, every later call
 returns `false`, so one engagement can never open two battles.
@@ -170,13 +193,15 @@ sight-line route the engine remembers that refusal against `npcId` and
 the player's cell, so the trainer does not re-engage on the tile the
 player is standing on.
 
+The hook has call sites on all three generations: Gold raises it from the trainer-script path (`src/world/gen2/World.lua`) and Gen 3 from `src/core/game3/battle_bridge.lua`, each with the same `game, context, continue` arguments.
+
 `options` is the table `BattleState.newTrainer` receives. The one key it
 reads today is `playerPartyIndices`: an ordered, dense, duplicate-free
 list of `save.party` indices that scopes the fight to part of the party
 (`src/battle/BattleState.lua`). A malformed scope is logged and ignored,
 and the full party fights.
 
-`context` is data only — ids and indices, no live objects — and `npcId`
+`context` is data only - ids and indices, no live objects - and `npcId`
 is the stable object id
 ([Map objects and object ids](Concepts-Data-Model#map-objects-and-object-ids)),
 so it is also the key to hang per-NPC state off. The hook is cold on a
@@ -184,26 +209,29 @@ no-mod boot: with nothing wrapped, the engine skips the path entirely.
 
 ## Progression and encounters
 
-| Hook | Wrapper receives | Returns | Call site |
-|---|---|---|---|
-| `evolution.check` | `game, mon, evo, trigger` | `true` when the evolution fires | `src/pokemon/Evolution.lua` (`pendingFor`) |
-| `encounter.roll` | `encDef, ctx = { mapId, terrain, rng }` | an encounter (`{ species, level }`) or `nil` | `src/world/OverworldController.lua` (`rollEncounter`) |
-| `encounter.species` | `enc, ctx` | the (possibly rewritten) encounter | `src/world/OverworldController.lua` (after a non-nil roll, before repel filtering) |
-| `encounter.fishing` | `rod, mapId, candidates` | an encounter or `nil` | `src/world/OverworldController.lua` (`goFishing`) |
-| `fieldmove.eligibility` | `moveId, ctx = { save, data }` | the qualifying party mon, or `nil`; `next(moveId, ctx)` is the vanilla badge-gate + party-moves check, so call it first to keep vanilla answers winning | `src/world/OverworldController.lua` (`partyKnows`); Gold: `src/world/gen2/FieldMoves.lua` (`partyMoveUser`) |
+| Hook | Games | Wrapper receives | Returns | Call site |
+|---|---|---|---|---|
+| `evolution.check` | 1 2 3 | `game, mon, evo, trigger` | `true` when the evolution fires | `src/pokemon/Evolution.lua` (`pendingFor`) |
+| `encounter.roll` | 1 2 3 | `encDef, ctx = { mapId, terrain, rng }` | an encounter (`{ species, level }`) or `nil` | `src/world/OverworldController.lua` (`rollEncounter`) |
+| `encounter.species` | 1 2 3 | `enc, ctx` | the (possibly rewritten) encounter | `src/world/OverworldController.lua` (after a non-nil roll, before repel filtering) |
+| `encounter.table` | 1 2 3 | `dist, ctx = { mapId, terrain, preview = true }` (no `rng`) | the distribution `{ [species] = weight }`; drives `mod.world:effectiveEncounters` | `src/world/WorldAPI.lua`; Gold `src/world/gen2/WorldAPI.lua`; Gen 3 `src/world/game3/WorldAPI.lua` |
+| `encounter.fishing` | 1 2 3 | `rod, mapId, candidates` | an encounter or `nil` | `src/world/OverworldController.lua` (`goFishing`) |
+| `fieldmove.eligibility` | 1 2 3 | `moveId, ctx = { save, data }` | the qualifying party mon, or `nil`; `next(moveId, ctx)` is the vanilla badge-gate + party-moves check, so call it first to keep vanilla answers winning | `src/world/OverworldController.lua` (`partyKnows`); Gold: `src/world/gen2/FieldMoves.lua` (`partyMoveUser`) |
 
 ## World
 
-| Hook | Wrapper receives | Returns | Call site |
-|---|---|---|---|
-| `movement.collision` | `allowed, ctx = { map, mover, dir, fromX, fromY, toX, toY, reason }` | boolean; may rewrite `ctx.reason` | `src/world/Collision.lua` (`canMove`) |
-| `movement.speed` | `frames, ctx = { onBike, surfing, player, input, save }` | step duration in frames (≥1) | `src/world/Player.lua` (`tryMove` — running shoes, dash) |
-| `warp.destination` | `destMap, x, y, ctx = { warp, lastMap, data }` | `destMap, x, y` | `src/world/Warp.lua` (`destination`) |
-| `map.palette` | `name, map, ctx = { tod }` | a palette name | `src/world/OverworldController.lua` |
-| `world.tod` | `tod, ctx = { map, mapId, x, y, steps }` | period string (`"DAY"`, `"NIGHT"`, …) | `src/world/OverworldController.lua` (`timeOfDay`) |
-| `zoom.range` | `lo, hi, S` | `lo, hi` offset bounds (vanilla `1-S .. S`) | `src/render/Zoom.lua` (`offsetRange`) |
+| Hook | Games | Wrapper receives | Returns | Call site |
+|---|---|---|---|---|
+| `movement.collision` | 1 2 3 | `allowed, ctx = { map, mover, dir, fromX, fromY, toX, toY, reason }` | boolean; may rewrite `ctx.reason` | `src/world/Collision.lua` (`canMove`) |
+| `movement.speed` | 1 2 3 | `frames, ctx = { onBike, surfing, player, input, save }` | step duration in frames (≥1) | `src/world/Player.lua` (`tryMove` - running shoes, dash) |
+| `world.talk` | 1 3 | `ow, target` (Gen 3: the game and the object) | nothing; skip `next` to answer for an object the mod owns, call `next(ow, target)` for the normal A press | `src/world/OverworldController.lua` (before the map's text tables); Gen 3 `src/core/game3/field.lua` |
+| `world.follower.spawn` | 1 2 3 | `game, ow` | boolean: `false` suppresses the follower on this map load or step | `src/world/PikachuFollower.lua`; Gold `src/world/gen2/Follower.lua`; Gen 3 `src/world/game3/Follower.lua` |
+| `warp.destination` | 1 2 3 | `destMap, x, y, ctx = { warp, lastMap, data }` | `destMap, x, y` | `src/world/Warp.lua` (`destination`) |
+| `map.palette` | 1 2 | `name, map, ctx = { tod }` | a palette name | `src/world/OverworldController.lua` |
+| `world.tod` | 1 2 | `tod, ctx = { map, mapId, x, y, steps }` | period string (`"DAY"`, `"NIGHT"`, …) | `src/world/OverworldController.lua` (`timeOfDay`) |
+| `zoom.range` | all* | `lo, hi, S` | `lo, hi` offset bounds (vanilla `1-S .. S`) | `src/render/Zoom.lua` (`offsetRange`) |
 
-Example — hold B to run (bike speed while on foot):
+Example - hold B to run (bike speed while on foot):
 
 <!-- snippet: run -->
 ```lua
@@ -216,7 +244,7 @@ mod.hooks:wrap("movement.speed", function(next, frames, ctx)
 end)
 ```
 
-Example — allow one extra survey-out step beyond vanilla:
+Example - allow one extra survey-out step beyond vanilla:
 
 <!-- snippet: run -->
 ```lua
@@ -228,19 +256,21 @@ end)
 
 ## Presentation and audio
 
-| Hook | Wrapper receives | Returns | Call site |
-|---|---|---|---|
-| `music.select` | `song, ctx = { reason, mapId, mapSong, onBike, surfing, kind, battleKind, trainerId }` | a song id | `src/core/Music.lua` (`selectSong` — every song choice passes through) |
-| `music.volume` | `vol, ctx = { song, mapSong, mapId, x, y, tod, onBike, surfing, fading, optionScale }` | absolute source volume (0..) | `src/core/Music.lua` (`applyVolume` — also re-applied every frame while wrapped) |
-| `transition.style` | `ctx = { trainer, stronger, dungeon, game }` | a `transitions` registry id | `src/render/BattleTransition.lua` (an unknown style falls back to vanilla) |
-| `render.zones` | `game, zones` | the zones list | `src/core/Game.lua` (palette-zone pass before the blit) |
-| `render.letterbox` | `ctx = { ww, wh, pw, ph, ox, oy, vpw, vph, scale, dpiX, dpiY, worldActive }` | nothing (draw-only) | `src/render/Renderer.lua` (`endFrame` — after the letterbox clear, before the game blit) |
-| `render.hud` | `game, viewport = { width, height, gameX, gameY, gameWidth, gameHeight, scale, dpiX, dpiY }` | nothing (draw-only); window space, after the finished frame, before touch controls | `src/core/Game.lua` / `src/core/Game2.lua` |
-| `render.compose` | `renderer, ctx` | `true` without calling `next` owns the whole window; `next` runs the normal composite to decorate around | `src/render/Renderer.lua` (`endFrame`); Gold: `src/core/Game2.lua` |
-| `render.output_enabled` | (no arguments) | `true` only while output ownership is needed; default `false` | `src/render/Renderer.lua`; Gold: `src/core/Game2.lua` |
-| `render.output` | `ctx = { canvas, width, height, gameX, gameY, gameWidth, gameHeight, scale, dpiX, dpiY, generation }` | `true` takes over the window; `next(ctx)` keeps normal presentation | `src/render/Renderer.lua`; Gold: `src/core/Game2.lua` |
-| `screen.render_visible` | `state` | boolean, default `true`; `false` omits the state from drawing, opacity selection and palette-zone ownership while it keeps update and input. Pure predicate: may be asked more than once per frame | `src/core/StateStack.lua` |
-| `battle.overlay` | `battle` | nothing (draw-only) | `src/battle/BattleState.lua` (`draw` — after HUDs/flash) |
+| Hook | Games | Wrapper receives | Returns | Call site |
+|---|---|---|---|---|
+| `music.select` | all* | `song, ctx = { reason, mapId, mapSong, onBike, surfing, kind, battleKind, trainerId }` | a song id | `src/core/Music.lua` (`selectSong` - every song choice passes through) |
+| `music.volume` | all* | `vol, ctx = { song, mapSong, mapId, x, y, tod, onBike, surfing, fading, optionScale }` | absolute source volume (0..) | `src/core/Music.lua` (`applyVolume` - also re-applied every frame while wrapped) |
+| `transition.style` | 1 2 | `ctx = { trainer, stronger, dungeon, game }` | a `transitions` registry id | `src/render/BattleTransition.lua` (an unknown style falls back to vanilla) |
+| `render.zones` | 1 2 3 | `game, zones` | the zones list | `src/core/Game.lua` (palette-zone pass before the blit) |
+| `render.letterbox` | 1 2 | `ctx = { ww, wh, pw, ph, ox, oy, vpw, vph, scale, dpiX, dpiY, worldActive }` | nothing (draw-only) | `src/render/Renderer.lua` (`endFrame` - after the letterbox clear, before the game blit) |
+| `render.viewport` | all* | `ctx = { width, height, pixelWidth, pixelHeight, dpiX, dpiY, generation }` | `{ x, y, width, height, capture? }`: the window rectangle the game renders in (clamped to the window); `capture = true` forces a composition canvas. With no subscriber no canvas is allocated | `src/render/GameViewport.lua` |
+| `render.window` | all* | `game, ctx = { canvas, x, y, width, height, windowWidth, windowHeight, dpiX, dpiY, generation }` | nothing (draw-only); called only while a viewport is active, after the frame is captured. `next(game, ctx)` draws the game at the requested origin; touch controls draw after it | `src/render/GameViewport.lua` |
+| `render.hud` | 1 2 3 | `game, viewport = { width, height, gameX, gameY, gameWidth, gameHeight, scale, dpiX, dpiY }` | nothing (draw-only); window space, after the finished frame, before touch controls | `src/core/Game.lua` / `src/core/Game2.lua` |
+| `render.compose` | 1 2 | `renderer, ctx` | `true` without calling `next` owns the whole window; `next` runs the normal composite to decorate around | `src/render/Renderer.lua` (`endFrame`); Gold: `src/core/Game2.lua` |
+| `render.output_enabled` | 1 2 | (no arguments) | `true` only while output ownership is needed; default `false` | `src/render/Renderer.lua`; Gold: `src/core/Game2.lua` |
+| `render.output` | 1 2 | `ctx = { canvas, width, height, gameX, gameY, gameWidth, gameHeight, scale, dpiX, dpiY, generation }` | `true` takes over the window; `next(ctx)` keeps normal presentation | `src/render/Renderer.lua`; Gold: `src/core/Game2.lua` |
+| `screen.render_visible` | all* | `state` | boolean, default `true`; `false` omits the state from drawing, opacity selection and palette-zone ownership while it keeps update and input. Pure predicate: may be asked more than once per frame | `src/core/StateStack.lua` |
+| `battle.overlay` | 1 2 | `battle` | nothing (draw-only) | `src/battle/BattleState.lua` (`draw` - after HUDs/flash) |
 
 `render.compose`'s `ctx` carries the finished `worldCanvas` and `uiCanvas`
 with their SGB `zones` / `worldZones`, `worldActive`, the frame metrics
@@ -256,7 +286,7 @@ pipelines and before GBCFX, `render.hud` and touch controls, and
 seam costs a full-window canvas for that frame; with no subscriber the
 presentation path is unchanged.
 
-Example — fade town music as you approach the edge:
+Example - fade town music as you approach the edge:
 
 <!-- snippet: run -->
 ```lua
@@ -269,7 +299,7 @@ mod.hooks:wrap("music.volume", function(next, vol, ctx)
 end)
 ```
 
-Example — draw an SGB-style border in the letterbox bars:
+Example - draw an SGB-style border in the letterbox bars:
 
 <!-- snippet: run -->
 ```lua
@@ -287,7 +317,7 @@ mod.hooks:wrap("render.letterbox", function(next, ctx)
 end)
 ```
 
-Example — shiny sparkle over the wild battler:
+Example - shiny sparkle over the wild battler:
 
 <!-- snippet: run -->
 ```lua
@@ -303,21 +333,23 @@ end)
 
 ## Scripts, saves, UI, link
 
-| Hook | Wrapper receives | Returns | Call site |
-|---|---|---|---|
-| `script.command` | `ctx, name, args` | the command's jump result (`nil`, a label, `"end"`) | `src/script/ScriptRunner.lua` (every script row) |
-| `save.new_game` | `save` | the save table | `src/core/SaveData.lua` (New Game skeleton) |
-| `save.write` | `game` | `false` vetoes the progress write before world state is captured or any bytes reach disk | `src/core/Game.lua` / `src/core/Game2.lua` |
-| `ui.start_menu.items` | `game, items` | the items list | `src/ui/StartMenu.lua` |
-| `ui.title_menu.items` | `game, items` | the items list; the safe place for a tool to offer a fresh-session action before gameplay begins | `src/ui/TitleState.lua` |
-| `ui.party.submenu` | `game, items, mon, ctx = { battle, overworld }` | the items list | `src/ui/PartyMenu.lua` |
-| `ui.party.grid_navigation` | `partyMenu` | `true` enables grid movement in the battle party menu; default `false` | `src/ui/PartyMenu.lua` (`gridNavigation`) - Gen 1 only |
-| `ui.options.rows` | `game, rows` | the rows list | `src/ui/OptionsMenu.lua` |
-| `ui.pc.items` | `game, items` | the items list | `src/world/OverworldController.lua` (the PC menu) |
-| `ui.list_menu` | `opts, ctx = { game, title, kind, itemCount }` | opts table (`wrap`, `pageJump`, `keyRepeat`, `repeatDelay`, `repeatRate`) | `src/ui/ListMenu.lua` (`new` — bag uses `kind = "bag"`) |
-| `ui.naming.grid` | `grid, ctx = { lower, title, maxLen, game }` | letter-grid rows (keep an `"ED"` cell and a case-switch row) | `src/ui/NamingScreen.lua` |
-| `intro.oak_speech.build` | `steps, speech` | the steps list | `src/ui/OakSpeech.lua` (`buildSteps`) |
-| `link.fingerprint` | `data, mods` | the digest string | `src/link/Fingerprint.lua` (`compute`; low-level cart protocol, not loose-mod approval) |
+| Hook | Games | Wrapper receives | Returns | Call site |
+|---|---|---|---|---|
+| `script.command` | 1 2 3 | `ctx, name, args` | the command's jump result (`nil`, a label, `"end"`) | `src/script/ScriptRunner.lua` (every script row) |
+| `save.new_game` | 1 2 3 | `save` | the save table | `src/core/SaveData.lua` (New Game skeleton) |
+| `save.write` | 1 2 3 | `game` | `false` vetoes the progress write before world state is captured or any bytes reach disk | `src/core/Game.lua` / `src/core/Game2.lua` |
+| `item.use` | 1 3 | Gen 1: `game, battle, id, target, list, moveIndex, picker`; Gen 3: `game, nil, id, partySlot, bag` | the dispatch result the vanilla bag use returns; wraps the whole bag-use path so a mod can suppress a message or replace one item's outcome | `src/ui/BagMenu.lua` (`useOn`); Gen 3 `src/core/game3/item_use.lua` (`useField`) |
+| `pokemon.level_visible` | 1 2 3 | `mon, ctx = { where = "battle.enemy"\|"battle.player"\|"party"\|"summary", game }` | boolean, default `true`; only an explicit `false` hides the level (and its `<LV>` glyph) | `src/ui/LevelDisplay.lua` |
+| `ui.start_menu.items` | 1 2 3 | `game, items` | the items list | `src/ui/StartMenu.lua` |
+| `ui.title_menu.items` | 1 2 | `game, items` | the items list; the safe place for a tool to offer a fresh-session action before gameplay begins | `src/ui/TitleState.lua` |
+| `ui.party.submenu` | 1 2 3 | `game, items, mon, ctx = { battle, overworld }` | the items list | `src/ui/PartyMenu.lua` |
+| `ui.party.grid_navigation` | 1 2 3 | `partyMenu` | `true` enables grid movement in the battle party menu; default `false` | `src/ui/PartyMenu.lua` (`gridNavigation`) |
+| `ui.options.rows` | 1 2 3 | `game, rows` | the rows list | `src/ui/OptionsMenu.lua` |
+| `ui.pc.items` | 1 2 | `game, items` | the items list | `src/world/OverworldController.lua` (the PC menu) |
+| `ui.list_menu` | 1 2 3 | `opts, ctx = { game, title, kind, itemCount }` | opts table (`wrap`, `pageJump`, `keyRepeat`, `repeatDelay`, `repeatRate`) | `src/ui/ListMenu.lua` (`new` - bag uses `kind = "bag"`) |
+| `ui.naming.grid` | 1 2 3 | `grid, ctx = { lower, title, maxLen, game }` | letter-grid rows (keep an `"ED"` cell and a case-switch row) | `src/ui/NamingScreen.lua` |
+| `intro.oak_speech.build` | 1 2 | `steps, speech` | the steps list | `src/ui/OakSpeech.lua` (`buildSteps`) |
+| `link.fingerprint` | all* | `data, mods` | the digest string | `src/link/Fingerprint.lua` (`compute`; low-level cart protocol, not loose-mod approval) |
 
 The four `ui.*` list hooks and `intro.oak_speech.build` type-check the
 result: return anything but a table and the vanilla list is kept with a
@@ -335,7 +367,7 @@ mod.hooks:wrap("ui.start_menu.items", function(next, game, items)
 end)
 ```
 
-Example — bag wrap + hold-to-scroll + page jump:
+Example - bag wrap + hold-to-scroll + page jump:
 
 <!-- snippet: run -->
 ```lua
@@ -348,7 +380,7 @@ mod.hooks:wrap("ui.list_menu", function(next, opts, ctx)
 end)
 ```
 
-Example — add digits to the naming grid:
+Example - add digits to the naming grid:
 
 <!-- snippet: run -->
 ```lua
@@ -416,15 +448,18 @@ speech instead, point `field.boot.screens.newGame` at your own screen
 
 ## Engine, input and process lifecycle
 
-Tool and platform-bridge seams. All of them are generation-agnostic.
+Tool and platform-bridge seams. The frame, input and `core.logic_speed` hooks are raised by all three game shells (`Game.lua`, `Game2.lua`, `Game3.lua`); `core.update` and `core.quit_to_launcher` come from the shared launcher code.
 
-| Hook | Wrapper receives | Returns | Call site |
-|---|---|---|---|
-| `input.step` | `game, dt` | nothing; runs immediately before queued button edges are promoted, so input added here is visible during that same fixed step. Must call `next(game, dt)` | `src/core/Game.lua` / `src/core/Game2.lua` |
-| `input.pointer` | `game, ev = { phase, source, id, x, y, dx, dy, pressure, button }` | `true` without calling `next` consumes the event | `src/core/Game.lua` / `src/core/Game2.lua` |
-| `core.logic_speed` | `game` | a `GameSpeed.LEVELS` multiplier for this frame; `next(game)` resolves the per-category GAME SPEED option. The result is clamped, and link play's 1X lock plus the `--speed` run argument stay unconditional and invisible to subscribers | `src/core/Game.lua` (`logicSpeed`, once per frame) |
-| `core.update` | `game, dt` | nothing; vanilla is `game:update(dt)`. Skip `next` to pause the simulation for a frame, and poll before/after it regardless | `src/core/PlatformHooks.lua` (from `love.update`) |
-| `core.quit_to_launcher` | (no arguments) | `next()` is the engine's own return-to-launcher decision; return `false` without calling `next` to let the process really quit | `src/core/PlatformHooks.lua` (from `love.quit`) |
+| Hook | Games | Wrapper receives | Returns | Call site |
+|---|---|---|---|---|
+| `input.step` | 1 2 3 | `game, dt` | nothing; runs immediately before queued button edges are promoted, so input added here is visible during that same fixed step. Must call `next(game, dt)` | `src/core/Game.lua` / `src/core/Game2.lua` |
+| `input.key` | 1 2 3 | `game, ev = { phase = "pressed"\|"released", key }` | nothing; **must call `next(game, ev)`**: `next` runs the engine's own handling (capture, hotkeys, `Input`), so a wrapper that returns without it eats the key for that frame | `src/core/Game.lua` / `Game2.lua` / `Game3.lua` |
+| `input.gamepad` | 1 2 3 | `game, ev = { phase = "pressed"\|"released"\|"axis", joystick, button, axis, value }` | same contract as `input.key` | same sites |
+| `input.wheel` | 1 2 3 | `game, dy` | `true` without calling `next` consumes; no engine behavior reads the result today | same sites |
+| `input.pointer` | 1 2 3 | `game, ev = { phase, source, id, x, y, dx, dy, pressure, button }` | `true` without calling `next` consumes the event | `src/core/Game.lua` / `src/core/Game2.lua` |
+| `core.logic_speed` | 1 2 3 | `game` | a `GameSpeed.LEVELS` multiplier for this frame; `next(game)` resolves the per-category GAME SPEED option. The result is clamped, and link play's 1X lock plus the `--speed` run argument stay unconditional and invisible to subscribers | `src/core/Game.lua` (`logicSpeed`, once per frame); `Game2.lua`, `Game3.lua` |
+| `core.update` | all* | `game, dt` | nothing; vanilla is `game:update(dt)`. Skip `next` to pause the simulation for a frame, and poll before/after it regardless | `src/core/PlatformHooks.lua` (from `love.update`) |
+| `core.quit_to_launcher` | all* | (no arguments) | `next()` is the engine's own return-to-launcher decision; return `false` without calling `next` to let the process really quit | `src/core/PlatformHooks.lua` (from `love.quit`) |
 
 `input.pointer` delivers uncaptured gameplay pointer events, touches and
 real mouse alike, in LÖVE window units (the same space `render.hud`'s
@@ -435,40 +470,56 @@ pointer that begins on a virtual control belongs to the pad for its whole
 lifecycle and never reaches the hook. Focus or visibility loss delivers a
 `"cancelled"` for every pointer the hook saw pressed but not yet released.
 
-## Gen 2 (Gold) hooks
+## Gen 2 and Gen 3 hooks
 
-Five hooks exist only on Gold, because the mechanic behind each one does. They
-are ordinary hooks: same `mod.hooks:wrap` call, same `next` contract. A wrapper
-registered on a Red boot simply never fires.
+Six hooks exist because the mechanic does: Gold, Silver, Crystal and the Gen 3
+games have shininess, gender, held-item battle effects, breeding, and an AI
+that can spend its turn on a switch or an item. Gen 1 has none of these, so a
+wrapper registered on a Red, Blue or Yellow boot never fires. They are ordinary
+hooks: same `mod.hooks:wrap` call, same `next` contract. `phone.contact_list`
+is Gen 2 only, because only Gen 2 has the phone.
 
-| Hook | Wrapper receives (after `next`) | Returns | Call site |
-|---|---|---|---|
-| `shiny.roll` | `ctx = { dvs, species, def, level }` | `true` when the mon is shiny | `src/battle/gen2/Mon.lua` |
-| `gender.roll` | `ctx = { def, dvs, ratio, species, level }` | `"male"` / `"female"` / `"genderless"` | `src/battle/gen2/Mon.lua` |
-| `held_item.trigger` | `ctx = { battle, mon, item, def, effect, parameter, trigger }` | `effect, parameter` | `src/battle/gen2/Battle.lua` |
-| `breeding.compatibility` | `ctx = { data, mon1, mon2, dayCare }` | `0`-`255` compatibility | `src/core/gen2/Breeding.lua` |
-| `phone.contact_list` | `save, list` | the contact list | `src/core/gen2/Phone.lua` |
+| Hook | Games | Wrapper receives (after `next`) | Returns | Call site |
+|---|---|---|---|---|
+| `shiny.roll` | 2 3 | `ctx = { dvs, species, def, level }` | `true` when the mon is shiny | `src/battle/gen2/Mon.lua`; Gen 3 `src/core/game3/pokemon.lua` |
+| `gender.roll` | 2 3 | `ctx = { def, dvs, ratio, species, level }` | `"male"` / `"female"` / `"genderless"` | same sites |
+| `held_item.trigger` | 2 3 | `ctx = { battle, mon, item, def, effect, parameter, trigger }` | `effect, parameter` | `src/battle/gen2/Battle.lua`; Gen 3 `src/core/game3/battle/held_items.lua` |
+| `breeding.compatibility` | 2 3 | `ctx = { data, mon1, mon2, dayCare }` | `0`-`255` compatibility | `src/core/gen2/Breeding.lua`; Gen 3 `src/core/game3/breeding.lua` |
+| `battle.enemy_switch_or_item` | 2 3 | `battle` | see the [Battle table](#battle) | `src/battle/gen2/Battle.lua`; Gen 3 `src/core/game3/battle/ai.lua` |
+| `phone.contact_list` | 2 | `save, list` | the contact list | `src/core/gen2/Phone.lua` |
 
 Each one is clamped after the wrapper returns, so a wrapper cannot put the game
 into a state the cart could not reach:
 
 - `shiny.roll` is coerced to a boolean, and `gender.roll` falls back to the
   vanilla roll if the wrapper returns anything that is not one of the three
-  genders.
+  genders. A forced-shiny battle (`opts.shiny`) is not overridden, so the cart's
+  scripted shiny Gyarados stays shiny.
 - `held_item.trigger` must return a string effect or the item does nothing;
   `parameter` falls back to the vanilla value when it is not a number.
 - `breeding.compatibility` is floored and clamped to `0`-`255`.
 - `phone.contact_list` must return a table of exactly `Phone.CONTACT_LIST_SIZE`
   entries, and every slot is checked against the known contacts, or the vanilla
   list is used instead.
+- `battle.enemy_switch_or_item` is the companion to `battle.enemy_action`:
+  that one rewrites which move the foe picks, this one decides whether the foe
+  spends the whole turn rotating or drinking. A link battle supplies both
+  sides' actions directly and consults neither hook, so a mod cannot desync a
+  lockstep match through either.
 
-`trigger` on `held_item.trigger` names the moment the item is being consulted
-(`"check"` is the default). `dayCare` on `breeding.compatibility` is true when
-the question comes from the Day-Care pair rather than a speculative check.
+`trigger` on `held_item.trigger` names the moment the item is consulted:
+`"priority"` (Quick Claw), `"damage"` (Scope Lens and the type-boost family),
+`"endure"` (Focus Band), `"flinch"` (King's Rock), `"accuracy"` (BrightPowder),
+`"confuse"`, `"residual"` (Leftovers, berries, cures) and `"check"` for any
+other read. Return nil to make the item do nothing at that trigger, or another
+`HELD_*` name to substitute one. Defining a new held item is the `held_items`
+registry's job ([Registries](Reference-Registries#held_items)); the two
+compose. `dayCare` on `breeding.compatibility` is true when the question comes
+from the Day-Care pair rather than a speculative check.
 
-### Payload differences on Gold
+### Payload differences by generation
 
-Four shared hooks carry an extra key on Gold. In each case the Gen 1 keys are
+Shared hooks carry extra keys on Gold. In each case the Gen 1 keys are
 unchanged and the Gold key is *added* beside them, so a wrapper written for Gen
 1 keeps working and a Gold-only refinement is a field test rather than a second
 subscription.
@@ -479,39 +530,49 @@ subscription.
 | `pokemon.sprite` | `ctx.letter` (Unown) and `ctx.shiny` |
 | `battle.low_health_alarm` | `ctx.data`, because Gold's battle screen has no `.data` field |
 | `evolution.check` | `data` in argument 1 where Gen 1 passes `game`; arguments 2-4 (`mon`, `row`, `trigger`) are unchanged |
+| `world.trainer_engaged` (event) | `trainerEvent` and `sight` |
 
 `battle.low_health_alarm` is the one worth care: a Gen 1 wrapper that reached
 through `ctx.battle.data` instead of calling `next` gets nil on Gold. Call
 `next` and read `ctx.data`.
 
-### Gen 1 only hooks
+On Gen 3 the battle hooks receive the Gen 3 battle state and native battler
+records (`battler.mon.hp`, `battler.stages`, `battler.status`) rather than the
+Gen 1 battle table, and `move` arguments are Gen 3 move views. `encounter.fishing` receives the rod id, map id and
+pool; `movement.speed` wraps a step's frame count and the Hoenn bike path
+honours it. `trainer.before_battle` receives the game, a context table and a
+`continueBattle` function (see [Deferring a trainer battle](#deferring-a-trainer-battle)).
+Portable (`"api": 3`) mods get species, move and item ids converted at the
+hook boundary, so one wrapper reads the same record shape on every game.
 
-Beside `trainer.before_battle`, four QoL seams currently have Gen 1 call
-sites only: `battle.menu_auxiliary`, `battle.caught_marker_visible`,
-`battle.move_grid_navigation` and `ui.party.grid_navigation`. A wrapper
-registered on a Gold boot simply never fires.
+### Hooks with no call site on some games
 
-`trainer.before_battle` is raised from `OverworldState.prepareTrainerBattle`
-(`src/world/OverworldController.lua`), which is the Gen 1 overworld's own
-trainer path. Gold engages a trainer through its script VM instead
-(`World:startTrainerScript` into `World:startScriptedBattle`,
-`src/world/gen2/World.lua`), so a wrapper registered on a Gold boot never
-fires and nothing there can be deferred or cancelled. The seam that does
-fire on both is the [`world.trainer_engaged`](Reference-Events#world)
-event, notification rather than control: Gen 1's three payload keys are
-unchanged on Gold, which adds `trainerEvent` (the beaten-flag the trainer
-struct carries) and `sight` (distance and direction when the eyesight
-test engaged).
+A hook the game never calls is not an error; the wrapper is simply never run.
+The names below are the ones a Gen 1 mod is most likely to expect elsewhere:
+
+- `battle.overlay` has Gen 1 and Gen 2 sites only.
+- `world.tod`, `map.palette`, `transition.style`, `intro.oak_speech.build`,
+  `ui.pc.items`, `ui.title_menu.items` and `player.sprite` have Gen 1 and Gen 2
+  sites; the Gen 3 shells raise none of them.
+- `world.talk` and `item.use` have Gen 1 and Gen 3 sites (Gold routes both
+  through its script VM and its own bag).
+- `render.letterbox`, `render.compose`, `render.output_enabled` and
+  `render.output` have Gen 1 and Gen 2 sites; Gen 3 has `render.hud` and
+  `render.zones` only.
+- `battle.style`, `catch.nickname` and `catch.party_full` are Gen 1 only.
+- `phone.contact_list` is Gen 2 only.
 
 ### Hooks whose Gold screen is a different screen
 
-Three `ui.*` hooks keep their name across both generations but are raised over
-a different menu, because the menu itself differs:
+Three `ui.*` hooks keep their name across generations but are raised over a
+different menu, because the menu itself differs:
 
 - `ui.pc.items` is the WHICH-PC list on Gen 1 and Bill's PC's own rows on Gold.
 - `ui.start_menu.items` and `ui.options.rows` are raised over Gold's own
-  `src/ui/gen2/StartMenu.lua` and `OptionsMenu.lua`, whose row sets are not the
-  Gen 1 ones. Add rows by value rather than by index.
-- The new-game speech keeps Gen 1's four `intro.oak_speech.*` names and payload
-  keys even though Gold's scene is Elm's, because it is the same moment: the
-  intro asking for the answers a save is built from.
+  `src/ui/gen2/StartMenu.lua` and `OptionsMenu.lua` and the Gen 3 equivalents in
+  `src/ui/game3`, whose row sets are not the Gen 1 ones. Add rows by value or
+  anchor label, not by index. The start-menu hook exposes executable
+  `onSelect` rows on every generation.
+- The new-game speech keeps Gen 1's four `intro.oak_speech.*` event names and
+  payload keys on Gold and Gen 3 even though the scene differs (Elm on Gold, the
+  Gen 3 new-game scene), because it is the same moment.

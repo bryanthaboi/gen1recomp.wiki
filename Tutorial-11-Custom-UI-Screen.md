@@ -1,4 +1,4 @@
-# Tutorial 11 — Custom UI screen
+# Tutorial 11: Custom UI screen
 
 **Make:** Open a quest log from the Start menu or scientist and show the same quest progress that the dialogue saves.
 
@@ -31,7 +31,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 2. Describe the mod
 
-**Complete file — replace `tutorial_world/manifest.json`:**
+**Complete file: replace `tutorial_world/manifest.json`:**
 
 ```json
 {
@@ -50,7 +50,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 3. Write the change
 
-**Complete file — replace `tutorial_world/main.lua`:**
+**Complete file: replace `tutorial_world/main.lua`:**
 
 <!-- snippet: run -->
 ```lua

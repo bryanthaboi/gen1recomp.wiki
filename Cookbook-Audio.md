@@ -1,4 +1,4 @@
-# Cookbook — audio
+# Cookbook: audio
 
 Start by reusing a song (R06) or playing your own file (R07/R43). ChipAsm is a separate, advanced route.
 
@@ -21,7 +21,7 @@ Audio definition formats and the full workflow:
 
 <a id="r06"></a>
 
-## R06 — Retarget a map's music
+## R06 - Retarget a map's music
 
 **First change. Before you paste:** A working mod. This reuses an imported song, so no new audio file is needed. Enter Pallet Town after restarting and listen.
 
@@ -38,9 +38,15 @@ Checkpoint: Pallet Town plays the Route 1 theme. `map_songs` maps map id
 to a `music` id; a new song registered through `music` slots in the same
 way.
 
+**Gen 2 / Gen 3:** Gold keeps the shared `map_songs` target. On Gen 3 a
+`map_songs` row must name a `music` id your mod registers (a native `MUS_*`
+name is an unresolved reference), keyed by that game's map id, for example
+`mod.content.map_songs:register("FR_PALLET_TOWN", "Music_ModChip")` with R26's
+song.
+
 <a id="r07"></a>
 
-## R07 — Replace one SFX with a file
+## R07 - Replace one SFX with a file
 
 **Basic Lua. Before you paste:** Put your original sound at `assets/save.ogg` inside the mod. SFX means sound effect. Test by saving after the file loads.
 
@@ -58,9 +64,14 @@ This replacement applies only to the sound named `Save`.
 A def that fails to load is skipped with a mod-attributed log line when
 its cue fires.
 
+**Gen 3:** key the row by the native sound name and `register` it, since
+there is no vanilla row to override: `mod.content.sfx:register("SE_SAVE",
+{ file = ... })`. The Gen 3 audio engine plays it in place of the cart sound
+(`src/core/game3/mod_audio.lua`).
+
 <a id="r26"></a>
 
-## R26 — Author a chiptune (ChipAsm)
+## R26 - Author a chiptune (ChipAsm)
 
 **Advanced audio. Before you paste:** This needs the supported ChipAsm module and imported base audio. It builds a chip program, not an audio file; test Pallet Town after loading it.
 
@@ -92,9 +103,12 @@ Checkpoint: an authentic GB channel program plays with no audio file in
 the mod. `src.audio.ChipAsm` is a supported require; the event
 vocabulary is in [Audio Authoring](Guide-Audio-Authoring).
 
+**Gen 3:** chip rows play on every Gen 3 game; point a Gen 3 map at the song
+with `map_songs:register` and that game's map id (see R06).
+
 <a id="r43"></a>
 
-## R43 — CD-quality map soundtrack (file-backed)
+## R43 - CD-quality map soundtrack (file-backed)
 
 **Basic Lua + audio. Before you paste:** Supply both `assets/pallet_intro.ogg` and `assets/pallet_loop.ogg` in the mod. The first is an intro; the second is the repeating section.
 
@@ -116,9 +130,14 @@ mod.content.music:override("Music_PalletTown", {
 Checkpoint: Pallet Town plays your OGG; other maps stay chip. Pair with
 `music.select` if you need contextual swaps.
 
+**Gen 3:** `music:register("MUS_PALLET", { file = ..., loopFile = ... })`
+replaces FireRed's and LeafGreen's Pallet Town song by its native name
+(Hoenn songs have their own `MUS_*` names). `music.select` only sees mod
+songs on Gen 3; the cart's own songs never reach it.
+
 <a id="r44"></a>
 
-## R44 — Distance / indoor music volume
+## R44 - Distance / indoor music volume
 
 **Hooks. Before you paste:** Enter a Pokemon Center. This example halves its music volume; a gradual distance ramp would require your own position-based calculation.
 
@@ -140,9 +159,12 @@ end)
 Checkpoint: centers are quieter; the hook re-runs every frame while
 wrapped so tile-distance ramps work too (`ctx.x` / `ctx.y`).
 
+**Gen 3:** only a mod song (a `music` row playing in place of a cart song)
+reaches `music.volume`; the cart's own songs are never scaled by it.
+
 <a id="r55"></a>
 
-## R55 — Give a species or a trainer its own battle theme
+## R55 - Give a species or a trainer its own battle theme
 
 **Basic Lua + audio. Before you paste:** Provide `assets/legend.ogg`. The species example applies to a wild Mewtwo; the trainer example applies to Giovanni's trainer class.
 
@@ -171,10 +193,10 @@ lead happens to be that species still fights to the trainer's own theme;
 `trainers.battleTheme` wins wherever both could apply. The victory jingle
 stays kind-based either way.
 
-On Gold the same two fields work, spelled the same way — the trainer one
+On Gold the same two fields work, spelled the same way; the trainer one
 lives on the trainer **class** record:
 
-**Outline / alternative — read the requirements above; this is not a complete mod.**
+**Outline / alternative: read the requirements above; this is not a complete mod.**
 
 <!-- snippet: illustrative -->
 ```lua
@@ -188,3 +210,6 @@ moment later. Both can be set, and they do not collide.
 
 Checkpoint: the wild encounter and that trainer's fight play your track;
 every other battle keeps the vanilla kind default.
+
+**Gen 3:** no Gen 3 battle reads `battleTheme`; an `api` 3 mod gets
+`unknown field battleTheme` there.

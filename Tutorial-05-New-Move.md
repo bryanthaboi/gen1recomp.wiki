@@ -1,4 +1,4 @@
-# Tutorial 05 — New move
+# Tutorial 05: New move
 
 **Make:** Give Abra a new attack that can lower its target's Defense after hitting.
 
@@ -29,7 +29,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 2. Describe the mod
 
-**Complete file — replace `tutorial_05/manifest.json`:**
+**Complete file: replace `tutorial_05/manifest.json`:**
 
 ```json
 {
@@ -48,7 +48,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 3. Write the change
 
-**Complete file — replace `tutorial_05/main.lua`:**
+**Complete file: replace `tutorial_05/main.lua`:**
 
 <!-- snippet: run -->
 ```lua

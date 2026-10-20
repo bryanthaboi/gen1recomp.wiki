@@ -22,13 +22,18 @@ contracts live in [The mod object](Reference-Mod-Object#durable-storage-and-chec
 
 ## save.meta
 
-Every save carries `save.meta = { format, mods }`:
+Every save carries a `save.meta` block (built by `SaveData.buildMeta`):
 
-- `format` — the save-format number (`Version.saveFormat`, currently 2).
+- `format` - the save-format number (`Version.saveFormat`, currently 5).
   Core migrations run any steps the save's format predates, then stamp the
-  current number. A pre-meta vanilla save becomes a v2 vanilla save.
-- `mods` — the `{ id, version }` set that was active when the save was
-  written. On load, `SaveData.modsDiff` compares it against the active set
+  current number. A pre-meta vanilla save becomes a vanilla save of the
+  current format. Core migrations run on Gen 1 saves only; Gold and the Gen 3
+  games own their save shapes.
+- `mods` - the `{ id, version, api }` set that was active when the save was
+  written, with `modCount`.
+- Bookkeeping the engine owns: `engine`, `savedAt`, `sessionStart`,
+  `playthroughId`, and the cart fields `cartId`, `cartHash`, `sealBroken`.
+  Mods read these only through the documented facades. On load, `SaveData.modsDiff` compares it against the active set
   and produces `{ added, removed, changed }`; a non-empty diff surfaces a
   one-line notice ("This save was made with 2 mods; 1 is no longer
   active") and rides the `save.loaded` payload.
@@ -38,7 +43,7 @@ a link-compatibility check: player link setup happens in the launcher with a
 vanilla cart or a sealed custom cart.
 
 Saves are plain Lua tables serialized with deterministic key order and
-read back through a data-only parser — a save can never execute code.
+read back through a data-only parser - a save can never execute code.
 Every write makes a rolling backup first.
 
 ## Per-mod state: `mod.save` and `mod.options`
@@ -59,9 +64,9 @@ mod.options:define({
 local hard = mod.options:get("hard_mode")
 ```
 
-- `mod.save` reads and writes `save.modData[modId]` — progress state,
+- `mod.save` reads and writes `save.modData[modId]` - progress state,
   saved with the game.
-- `mod.options` reads `options.modOptions[modId]` — settings, persisted in
+- `mod.options` reads `options.modOptions[modId]` - settings, persisted in
   `options.lua` beside the engine's own, surviving New Game. Defined rows
   render automatically in the mod manager; row types are `toggle`,
   `choice` (`choices = { { label, value }, ... }`), `number`
@@ -69,7 +74,7 @@ local hard = mod.options:get("hard_mode")
   `buildOptionRows`). Changing a value emits `mod.options_changed`
   (`{ mod, key, value }`), so a mod can react without polling.
 
-Use `mod.save` for quest and feature state instead of global flags —
+Use `mod.save` for quest and feature state instead of global flags  - 
 flags are a shared namespace, `modData` is yours alone. Per-object state
 goes under the object id `"<mapId>_obj_<index>"`, the same key the engine
 uses for `save.defeatedTrainers` and `save.itemsTaken`
@@ -90,7 +95,7 @@ end)
 
 `add(since, fn)` records "upgrading from before `since` runs `fn`". On
 load, each active mod's chain runs in semver order against the version the
-save recorded for that mod, before validation — so a mod repairs its own
+save recorded for that mod, before validation - so a mod repairs its own
 data instead of watching it get quarantined (`SaveData.runMigrations`,
 driven from `Game:restoreSave`).
 
@@ -100,12 +105,12 @@ After migrations, `SaveData.validate` walks every content id the save
 references against the merged data and quarantines unknowns instead of
 letting them nil-index later:
 
-- **Mons** whose species no longer exists move to `save.orphaned` — the
-  LOST box — with a report row.
+- **Mons** whose species no longer exists move to `save.orphaned` - the
+  LOST box - with a report row.
 - **Items** whose id no longer exists are removed with a report row.
 - **Locations** that no longer exist fall back to the heal point.
 - **Reclaim first**: quarantined content whose id reappeared (the mod was
-  re-enabled) goes home again — mons through a PC deposit, items through
+  re-enabled) goes home again - mons through a PC deposit, items through
   the bag with the PC as overflow.
 
 On a mod-free save every membership test passes and the save comes back
@@ -120,7 +125,7 @@ silently dropped.
 | `save.writing` | event | `{ save, meta }` | before `save.lua` is written |
 | `save.loading` | event | `{ raw }` | after parse, before migrations and validation |
 | `save.loaded` | event | `{ save, meta, modsDiff }` | after validation, save restored |
-| `save.new_game` | hook | `wrap(next, save) -> save` | New Game skeleton construction — a total conversion reshapes spawn, party, and money here before anything reads them |
+| `save.new_game` | hook | `wrap(next, save) -> save` | New Game skeleton construction - a total conversion reshapes spawn, party, and money here before anything reads them |
 
 The new-game skeleton itself is data-driven: spawn, names, and money come
 from `field.boot` ([Data Model](Concepts-Data-Model)), so most mods patch
@@ -148,17 +153,32 @@ and it is exactly the mod-facing surface:
   `save.loaded`, the `save.write` veto and the `save.new_game` hook all fire
   at the same moments Gen 1 fires them, with the same payloads.
 
-Two divergences worth knowing:
+Gold stamps `save.meta` through `SaveData.buildMeta` on every write and runs
+the same `SaveData.runMigrations` and `SaveData.modsDiff` on load, so mod
+migration chains run once per version bump and `save.loaded` carries a real
+`modsDiff`, exactly as on Gen 1. One divergence remains:
 
-- **A Gold save stamps no `meta` block.** Nothing records the active mod set,
-  so `save.loaded`'s `modsDiff` reports every active mod as newly active on a
-  Gold load, and `mod.migrations` chains replay from the beginning on every
-  CONTINUE rather than once per version bump. A migration that claims Gold
-  must be idempotent; the `bucket.stage == nil` guard in the example above
-  is the shape to copy.
 - **Validation is structural, not a content quarantine.** Gold's validate
   scrubs script memory, event bytes, map scenes, player state and mail
   against what the cart could have written, and logs the report; there is no
   LOST box on Gold. A species record that changed underneath a save is
   reconciled from the live data on CONTINUE instead
   (`Mon.syncSaveIdentity`).
+
+## Gen 3
+
+The Gen 3 games (FireRed, LeafGreen, Ruby, Sapphire, Emerald) run their own
+save session (`src/core/Game3.lua`, `src/core/game3/`), not `SaveData`'s Gen 1
+tables. The mod-facing surface is the same as on Gold:
+
+- **`mod.save`** persists under `session.modData[modId]` (`Game3:adoptSave`),
+  and `mod.options` reads the shared `options.lua`.
+- **`save.meta`** is stamped by `SaveData.buildMeta` when a save is written;
+  mod migration chains and `modsDiff` run on load before `save.loaded`.
+- **The lifecycle.** `save.created`, `save.loading`, `save.loaded`,
+  `save.writing`, the `save.write` veto and the `save.new_game` hook all have
+  Gen 3 call sites. `save.new_game` is raised from the save schema
+  (`src/core/game3/save_schema_firered.lua`).
+- **No content quarantine.** There is no LOST box on Gen 3; a mod that adds
+  species, items or maps must keep them available for as long as a save
+  references them. `mod.storage` and `mod.checkpoints` keep their contracts.

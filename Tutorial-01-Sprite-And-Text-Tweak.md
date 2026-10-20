@@ -1,4 +1,4 @@
-# Tutorial 01 — Sprite and text tweak
+# Tutorial 01: Sprite and text tweak
 
 **Make:** Change the Pallet Town sign, then recolor Mew using the player's imported art.
 
@@ -31,7 +31,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 2. Describe the mod
 
-**Complete file — replace `tutorial_01/manifest.json`:**
+**Complete file: replace `tutorial_01/manifest.json`:**
 
 ```json
 {
@@ -51,7 +51,7 @@ Each link opens a complete file you can save at the matching path. The JSON and 
 
 ## 3. Write the change
 
-**Complete file — replace `tutorial_01/main.lua`:**
+**Complete file: replace `tutorial_01/main.lua`:**
 
 <!-- snippet: run -->
 ```lua
@@ -60,7 +60,7 @@ return function(mod)
 end
 ```
 
-**Complete file — replace `tutorial_01/transforms.lua`:**
+**Complete file: replace `tutorial_01/transforms.lua`:**
 
 <!-- snippet: run -->
 ```lua

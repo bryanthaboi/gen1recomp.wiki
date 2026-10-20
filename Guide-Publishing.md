@@ -12,7 +12,7 @@ repository root, the directory containing `tools/modkit.py`, and replace
 ```sh
 python3 tools/modkit.py validate my_mod --strict
 python3 tools/modkit.py lint my_mod
-python3 tools/modkit.py pack my_mod -o my_mod-1.0.0.modpkg
+python3 tools/modkit.py pack my_mod -o my_mod-1.0.0.zip
 ```
 
 Check the named file and line for each finding, repair it, and rerun the
@@ -22,13 +22,15 @@ from a clean mods folder before sharing it.
 
 ## Player install
 
-Give the player the `.modpkg` or release `.zip`, the game it targets, and any
-required import files. The player places the package contents under the
-engine’s `mods/` folder, starts the launcher, selects the intended game, and
-enables the mod for that game. A required import is supplied through the
-launcher’s import control; it must not be bundled inside the archive. Link
-play uses the launcher’s approved vanilla/custom-cart flow; an ordinary mod
-package is not a link cart.
+Give the player the `.zip`, the games it targets, and the names of any
+required import files. The player uses **MODS > Import mod .zip** (or drops
+the `.zip` on the launcher window), selects the intended game, and enables
+the mod for that game. Unpacking the archive into its own folder under the
+save directory's `mods/` also works. The launcher's import and drop only
+recognize a `.zip` name, so do not hand out a bare `.modpkg`. A required
+import is supplied through the launcher's import control; it must not be
+bundled inside the archive. Link play uses the launcher's approved
+vanilla/custom-cart flow; an ordinary mod package is not a link cart.
 
 ## The checklist
 
@@ -42,17 +44,23 @@ package is not a link cart.
    `github` to `owner/repo` if you want launcher Update / Versions.
    Mark unfinished work `experimental` so it stays off until the player
    confirms enable ([Manifest](Reference-Manifest)). State `games`
-   honestly (`["gen1"]`, `["gen2"]`, specific games, or `["all"]`) so
-   the launcher's per-game checkboxes and the Gold tab's mod list
-   behave. Dependencies can carry a repository hint
+   honestly (`["gen1"]`, `["gen2"]`, `["gen3"]`, `["frlg"]`, `["rse"]`,
+   specific version ids, or `["all"]`) so the launcher's per-game
+   checkboxes and each game's mod list behave. A manifest with no `games`
+   is Gen 1 only, and a mod is not loaded on a game it does not claim.
+   Claim a game only after testing there; `modkit gen2check` and
+   `gen3check` report what a mod would hit
+   ([Modkit](Guide-Modkit#gen2check-and-gen3check)). For one entry file
+   across generations, use `"api": 3`
+   ([Portable Mods across Gen 1, 2 and 3](Guide-Portable-Mods)). Dependencies can carry a repository hint
    (`"dep_id@^1.0.0#owner/repo"`, or a structured object with
    `github`), which lets the launcher offer the download when the
    dependency is missing, and a `games` scope
    (`{ "id": "dep_id", "games": ["gen2"] }`) so a dependency only your
    Gold content needs never blocks a Gen 1 boot.
-2. **`README.md`** — what the mod does, how to install it, and the
+2. **`README.md`**: what the mod does, how to install it, and the
    regenerate instructions for any transform-derived art.
-3. **`DIFFERENCES.md`** — what you change from vanilla, in the format of
+3. **`DIFFERENCES.md`**: what you change from vanilla, in the format of
    the engine's `docs/known-differences.md`. Your divergences are yours
    to document; the base game's ledger stays "None currently."
    ([Compatibility](Concepts-Compatibility)).
@@ -63,15 +71,16 @@ package is not a link cart.
    python3 tools/modkit.py lint my_mod
    ```
 
-5. **Pack** (hand zip / `.modpkg`) **or publish Releases from GitHub.**
+5. **Pack or publish Releases from GitHub.**
 
    ```sh
-   python3 tools/modkit.py pack my_mod -o my_mod-1.0.0.modpkg
+   python3 tools/modkit.py pack my_mod -o my_mod-1.0.0.zip
    ```
 
-   `pack` re-runs both gates at strict level — any finding refuses the
-   package — and zips the directory. Users unpack into their `mods/`
-   folder ([Getting Started](Getting-Started)).
+   `pack` re-runs both gates at strict level (any finding refuses the
+   package) and zips the directory with files at the archive root. Players
+   install it with **Import mod .zip**
+   ([Getting Started](Getting-Started)).
 
    For GitHub-hosted updates, put the mod in its own repo, set
    `"github": "owner/repo"` on the manifest, and add the release
@@ -83,20 +92,23 @@ package is not a link cart.
    ```
 
    Each push to `main` (or a manual workflow run) publishes a
-   `my_mod-<version>.zip` GitHub Release with files at the archive root —
+   `my_mod-<version>.zip` GitHub Release with files at the archive root,
    the shape **Import mod .zip**, **Update**, and **Versions** install.
    Bump `manifest.json`'s `version`, or put `[release X.Y.Z]` in the
-   commit message, or pass a version on a manual run.
+   commit message, or pass a version on a manual run; otherwise the patch
+   number is bumped past the latest tag.
 
 ## The content rule
 
 A distributed mod contains **no ROM-derived content**: no extracted
-PNGs, no chip-audio banks, no ROM images, no IPS/BPS/UPS patches
-(lint rules MK301–MK304). Derived art ships as an asset transform that
+PNGs, no chip-audio banks, no ROM images, no IPS/BPS patches
+(lint rules MK301-MK304, MK307 for `baseroms/`). `lint` refuses `.gb`,
+`.gbc`, `.ips` and `.bps` by extension; a `.gba` image is just as
+forbidden even though no rule names it. Derived art ships as an asset transform that
 regenerates it from the player's own cache
 ([Art Pipeline](Guide-Art-Pipeline)). Because nothing you distribute
 contains Nintendo/Game Freak content, your mod is shareable as ordinary
-open-source Lua and PNGs — the same posture the engine itself claims.
+open-source Lua and PNGs, the same posture the engine itself claims.
 
 Branding is your responsibility: name and present your mod as your own
 work, not as an official product.
@@ -117,8 +129,9 @@ import control, the player picks the file through the platform's native
 picker (desktop chooser, Android SAF, iOS Files, and so on), the
 launcher verifies size and digest, and the accepted bytes are copied
 into `mods/<id>/baseroms/<file>`. Your code reads them with the normal
-scoped API, `mod:read("baseroms/<file>")`; no host path is ever
-exposed. A mod with missing `required_imports` does not load until they
+scoped API, `mod:read("baseroms/<file>")`, or for large files the bounded
+`mod.imports:info(id)` / `mod.imports:read(id, offset, length)` (8 MiB per
+call); no host path is ever exposed. A mod with missing `required_imports` does not load until they
 are supplied; `optional_imports` never block loading.
 
 Never ship anything under `baseroms/` in your archive: it is the
@@ -130,7 +143,7 @@ player's installation state, and `modkit lint`/`pack` refuse it
 - Bump **patch** for fixes, **minor** for compatible additions,
   **major** when you break your own save shape or exported API.
 - Ship a `mod.migrations:add` step whenever your `modData` shape changes
-  ([Save Model](Concepts-Save-Model)) — old saves are your users'
+  ([Save Model](Concepts-Save-Model)); old saves are your users'
   progress.
 - Treat `mod.exports` as a public API: additive changes only within a
   major.
@@ -143,8 +156,8 @@ player's installation state, and `modkit lint`/`pack` refuse it
 Before shipping, test what your users will actually hit: enable alongside
 popular mods (merge-order surprises), disable mid-save (your content
 quarantines and reclaims cleanly), and load a save from your previous
-version (migrations fire). A mod that fails politely — attributed errors,
-no crashes, clean rollback — is one the manager can help users live with.
+version (migrations fire). A mod that fails politely (attributed errors,
+no crashes, clean rollback) is one the manager can help users live with.
 
 ## Check and recover
 

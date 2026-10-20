@@ -116,6 +116,17 @@ When a feature changes, update affected instructions, examples, and references
 in the same work. Keep claims about supported games and UI labels synchronized
 with the implementation rather than preserving an obsolete page by habit.
 
+Name the games a claim covers. The engine runs eleven games across three
+generations (`GameVersion.ORDER` in `src/core/GameVersion.lua`); a sentence
+that is true only on Gen 1 says so, and a sample that needs Gen 2 or Gen 3
+shows the manifest `games` (and `"api": 3` where it relies on the portable
+API). Check Gen 2 and Gen 3 behavior against `docs/mod-api-gen2-compat.md`,
+`docs/mod-api-gen3-compat.md` and `python3 tools/modkit.py gen2check` /
+`gen3check`, not against Gen 1.
+
+Do not use the em-dash character; use a colon, comma, parentheses or a
+hyphen.
+
 `Reference-Registries.md` is generated. Change
 `tools/gen_registry_docs.lua` for presentation and `src/mods/Schemas.lua` for
 schema-owned material. Never hand-edit the generated body.

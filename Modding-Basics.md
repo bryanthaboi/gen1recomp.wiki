@@ -37,7 +37,7 @@ mod assets.
 ## Make a plain-text file
 
 Use an editor that saves plain text, not a Word document or rich text. On
-macOS TextEdit, choose **Format → Make Plain Text** before saving. Keep smart
+macOS TextEdit, choose **Format > Make Plain Text** before saving. Keep smart
 quotes off for code: `"` is a code quote; curly quotation marks are different
 characters. Windows Notepad can save plain text; use **All files** when
 necessary to keep the exact extension.
@@ -74,8 +74,15 @@ JSON does not allow the Lua comments shown below.
 `id` is a stable internal name; `name` is what the player sees. Avoid changing
 the ID after you have saved progress owned by the mod: a different ID means
 a different private save area. `api` chooses the mod API rules; `games`
-limits the example to Red. The [Manifest reference](Reference-Manifest)
-explains additional choices.
+limits the example to Red. A mod that names no game loads on Red, Blue and
+Yellow only; Gold, Silver, Crystal and the Gen 3 games load a mod only when
+`games` claims them (`"gen2"`, `"gen3"`, `"all"` or version ids). The
+[Manifest reference](Reference-Manifest) explains additional choices.
+
+`"api": 2` is what this book's lessons use. `"api": 3` is an opt-in that lets
+one `main.lua` run on Gen 1, 2 and 3 with the same record shapes; see
+[Portable Mods across Gen 1, 2 and 3](Guide-Portable-Mods) and
+[Portable API 3](Concepts-Portable-API-3) once the basics make sense.
 
 ## Read your first Lua file
 
@@ -182,4 +189,5 @@ Validation catches many file/data problems. It cannot prove that a screen
 draws correctly or that a quest is reachable. You need the in-game check too.
 
 Next: [Your First Change](Tutorial-00-Your-First-Change),
-[Glossary](Glossary), or [Tutorials](Tutorials).
+[Glossary](Glossary), [Tutorials](Tutorials), or
+[Portable Mods](Guide-Portable-Mods) for Gen 2 and Gen 3.
