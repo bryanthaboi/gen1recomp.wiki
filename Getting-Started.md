@@ -160,7 +160,7 @@ A new game does not reset these settings. **Profiles** save named sets of
 mod choices, which helps keep tutorial experiments separate.
 
 Content changes are applied during startup. Authors can use F5 in developer
-mode for a faster iteration loop, but restarting is the beginner default.
+mode (Gen 1 only) for a faster iteration loop, but restarting is the beginner default.
 [Lifecycle](Concepts-Lifecycle) explains the timing; [Developer Setup](Guide-Developer-Setup)
 explains `POKEPORT_DEV=1`.
 

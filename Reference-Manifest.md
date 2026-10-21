@@ -53,7 +53,7 @@ example.
 | `github` | string | none | `"owner/repo"` or a `github.com` URL; enables launcher auto-update and Other versions |
 | `experimental` | boolean | `false` | when true, the mod stays off until the player enables it (with a confirm dialog) |
 | `profile` | string | `"content"` | `content`, `overhaul` or `total_conversion` |
-| `affects_link` | boolean | `true` unless `profile` is `content` | low-level cart fingerprint metadata; never permission for freely enabled loose-mod link play |
+| `affects_link` | boolean | `true` unless `profile` is `content` or `language` is `true` | low-level cart fingerprint metadata; never permission for freely enabled loose-mod link play |
 | `log_url` | string | none | `https://` URL that `mod.postLog` reports to; needs the `network` permission (`api` 2 and up) |
 | `permissions` | array | `[]` | `network`, `filesystem`, `engine_internals`, `steps`, `background`, `compute` |
 | `required_imports` | array | `[]` | user-supplied files the mod needs; the mod does not load while one is missing ([details below](#required-user-supplied-files)) |

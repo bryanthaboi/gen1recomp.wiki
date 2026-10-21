@@ -785,7 +785,8 @@ channels are not the same:
 So: read the log for coverage problems, and the manager for load problems.
 
 `POKEPORT_IDENTITY=<name>` sandboxes the save directory if you want a clean
-profile to test in, and `POKEPORT_DEV=1` adds the console and `F5` hot reload.
+profile to test in, and `POKEPORT_DEV=1` adds the console and `F5` hot reload on Gen 1 only; Gen 2 and
+Gen 3 have neither.
 
 ## What this guide does not promise
 

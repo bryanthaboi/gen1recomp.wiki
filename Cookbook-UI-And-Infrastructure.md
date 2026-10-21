@@ -160,7 +160,10 @@ next content load too. Row types:
 return function(mod)
   mod.exports.label = function() return "CORAL" end
 end
+```
 
+<!-- snippet: illustrative -->
+```lua
 -- Complete consumer/main.lua, in a DIFFERENT mod folder:
 -- Its manifest adds: "optional_dependencies": ["colorlib@^1.0.0"]
 return function(mod)

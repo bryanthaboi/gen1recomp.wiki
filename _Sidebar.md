@@ -50,6 +50,13 @@
 **Recipes and reference**
 
 - [Cookbook](Cookbook)
+  - [Tweaks](Cookbook-Tweaks)
+  - [Species and Moves](Cookbook-Species-And-Moves)
+  - [Items and Balls](Cookbook-Items-And-Balls)
+  - [Battle and Mechanics](Cookbook-Battle-And-Mechanics)
+  - [World and Scripting](Cookbook-World-And-Scripting)
+  - [Audio](Cookbook-Audio)
+  - [UI and Infrastructure](Cookbook-UI-And-Infrastructure)
 - [Choose a Registry](Choose-A-Registry)
 - [Registry Fields](Reference-Registries)
 - [Events](Reference-Events)

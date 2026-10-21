@@ -69,8 +69,9 @@ supported.
 Run with `POKEPORT_DEV=1` for the mod-development loop: F5 hot-reloads
 mod content and the backtick opens the dev console (both Gen 1 only), and
 undeclared engine requires from mods log attributed warnings
-([Getting Started](Getting-Started)). `POKEPORT_VERSION=<id>` boots one
-game directly; `POKEPORT_IDENTITY=<name>` points the run at a separate
+([Getting Started](Getting-Started)). `--game=<id>` (or `POKEPORT_GAME`) boots one
+game directly, and `POKEPORT_VERSION=<id>` picks the game for scripted and
+headless runs; `POKEPORT_IDENTITY=<name>` points the run at a separate
 save directory so tests never touch your real saves.
 
 ## Developer data build
