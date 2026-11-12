@@ -104,8 +104,8 @@ local hasEvent = mod:supports("events", "world.stepped")
 
 Surfaces are `content`, `world`, `hooks` and `events`. Hook and event answers
 are per version and follow native call sites, so a Gen 1 baseline name is true
-only where that generation has the site (`battle.style`, `catch.nickname` and
-`catch.party_full` are Gen 1 only; `transition.style` is Gen 1 and Gen 2;
+only where that generation has the site (`battle.style` and `catch.party_full`
+are Gen 1 only; `transition.style` is Gen 1 and Gen 2;
 `mod.options_changed` is true everywhere). Phone, radio and the intro cinema are Gold/Silver/Crystal only.
 `shiny.roll`, `gender.roll`, `held_item.trigger`, `breeding.compatibility`,
 `egg.hatched`, `happiness.changed`, `pokerus.infected` and the roamer events

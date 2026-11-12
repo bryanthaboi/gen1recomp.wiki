@@ -121,8 +121,8 @@ implemented interfaces; game state may still refuse a call.
 
 For `hooks` and `events` the answer is **native per version**: a name returns
 true only on versions that have a call site. Names with a call site in every
-generation (for example `pokemon.level_visible`, `battle.field_residual`) are
-true on every game; Gen 1 only names (`battle.style`, `catch.nickname`,
+generation (for example `pokemon.level_visible`, `battle.field_residual`,
+`catch.nickname`) are true on every game; Gen 1 only names (`battle.style`,
 `catch.party_full`) and Gen 1 and Gen 2 names (`transition.style`, `world.tod`,
 `map.palette`) answer from their per-generation call sites; `mod.options_changed`
 is true everywhere; Gen 2

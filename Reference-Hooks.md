@@ -59,11 +59,12 @@ disappears without the list changing.
 - Hooks marked Gen 2 and Gen 3 only exist because both generations have the
   mechanic (shininess, gender, held items, breeding, the enemy's switch or item
   turn). See [Gen 2 and Gen 3 hooks](#gen-2-and-gen-3-hooks).
-- `battle.style`, `catch.nickname`, `catch.party_full` and `transition.style`
-  are in the portable catalog, and `mod:supports("hooks", name)` answers from
-  their call sites: the first three are true on Gen 1 only, `transition.style` on
-  Gen 1 and Gen 2. Wrapping one on a game without the site is legal and never
-  fires. `mod.options_changed` is likewise catalogued and true on every game.
+- `battle.style`, `catch.party_full` and `transition.style` are in the portable
+  catalog, and `mod:supports("hooks", name)` answers from their call sites: the
+  first two are true on Gen 1 only, `transition.style` on Gen 1 and Gen 2.
+  Wrapping one on a game without the site is legal and never fires.
+  `catch.nickname` has a site in every generation, and `mod.options_changed` is
+  likewise catalogued and true on every game.
 - For the parts of the engine where a Gen 1 mod stops working unchanged, read
   [Preparing Your Mod for Gen 2](Guide-Preparing-Your-Mod-For-Gen-2).
 
@@ -78,7 +79,7 @@ disappears without the list changing.
 | `battle.enemy_action` | 1 2 3 | `battle` | the enemy action | `src/battle/BattleState.lua` (`enemyAction` - the whole AI choke point) |
 | `battle.run` | 1 2 3 | `ctx = { battle, pSpd, eSpd, attempts, rng }` | `true` on escape | `src/battle/BattleState.lua` (`runRoll`) |
 | `catch.rate` | 1 2 3 | `ball, mon, def, opts = { rng, rateOverride, battle }` | `caught, shakes` | `src/battle/BattleState.lua` (`catchAttempt`) |
-| `trainer.party` | 1 2 3 | `trainerClass, partyIndex, party` | the party list (`{ { species, level }, ... }`) | `src/battle/BattleState.lua` (trainer battle setup) |
+| `trainer.party` | 1 2 3 | `trainerClass, partyIndex, party` | the party list (`{ { species, level, nickname? }, ... }`). A row's `nickname` names that Pokémon for the whole battle (Gen 1 clips it to 10 characters); Gen 3 rows also carry `heldItem` and `moves` | `src/battle/BattleState.lua` (trainer battle setup); Gold `src/battle/gen2/Battle.lua`; Gen 3 `src/core/game3/battle_bridge.lua` |
 | `trainer.before_battle` | 1 2 3 | `game, context = { trainerClass, partyIndex, mapId, npcId }, continue` | `true` to claim the engagement; anything else starts it now | `src/world/OverworldController.lua` (`prepareTrainerBattle`); Gold `src/world/gen2/World.lua`; Gen 3 `src/core/game3/battle_bridge.lua` |
 | `exp.gain` | 1 2 3 | `ctx = { defeatedDef, level, isTrainer, participants, traded, mon }` | the exp number | `src/battle/Experience.lua` |
 | `battle.exp_award` | 1 2 3 | `ctx = { battle, participants, alive, applyShare }` | nothing: award exp via `ctx.applyShare(mon, split, announce)`; `next(ctx)` is the whole vanilla participant/EXP.ALL split | `src/battle/BattleState.lua` (`awardExp`); Gold: `src/battle/gen2/Battle.lua` |
@@ -93,7 +94,7 @@ disappears without the list changing.
 | `battle.field_residual` | 1 2 3 | `context = { field = { weather, tokens }, battlers = { player, enemy }, turn }` (detached, data only) | a list of rows `{ side = "player"\|"enemy", amount, message? }`; start from `next(context)`. `amount` is a positive integer, damage is clamped to current HP, invalid rows are ignored | `src/battle/BattleState.lua` (after status residuals, before field-token expiry and `battle.turn_ended`); Gold `src/battle/gen2/Battle.lua` (`applyFieldResiduals`); Gen 3 `src/core/game3/battle/residuals.lua` |
 | `battle.enemy_switch_or_item` | 2 3 | `battle` | `true` when the foe spent the turn on a switch or item, or an action table `{ kind = "switch", index }` / `{ kind = "item", item }` for the engine to perform. Link battles never ask | Gold `src/battle/gen2/Battle.lua` (`enemyTrySwitchOrItem`); Gen 3 `src/core/game3/battle/ai.lua` (`switchOrItem`) |
 | `battle.style` | 1 | `battle` | `"set"` or `"shift"`; anything else is the vanilla OPTION answer | `src/battle/BattleState.lua` (the free-switch offer after the foe faints) |
-| `catch.nickname` | 1 | `mon, ctx = { battle, name, game }` | `false` keeps the species name, a string is the nickname (clipped to 10 characters, no prompt), anything else asks as usual | `src/battle/BattleState.lua` (`AskName` after a capture) |
+| `catch.nickname` | 1 2 3 | `mon, ctx = { battle, name, game }`; Gen 3 adds `ctx.species` (name) and `ctx.speciesId` (number) | `false` keeps the species name, a string is the nickname (clipped to 10 characters, no prompt), anything else asks as usual | `src/battle/BattleState.lua` (`AskName` after a capture); Gold `src/ui/gen2/BattleState.lua`; Gen 3 `src/core/game3/battle/init.lua` (after the new-dex page) |
 | `catch.party_full` | 1 | `ctx = { battle, mon, name, game }` | truthy takes custody (nothing is deposited; `pokemon.caught` reports `destination = "mod"`), falsy deposits to the box as the cart does | `src/battle/BattleState.lua` (before `SendNewMonToBox`) |
 | `pokemon.sprite` | 1 2 3 | `path, ctx = { species, side = "front"\|"back", kind, mon?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (battle + menus) |
 | `pokemon.icon` | 1 2 3 | `path, ctx = { species, mon, name?, data, kind = "icon" }` | party-icon image path | `src/pokemon/Sprites.lua` / `PartyMenu` |
@@ -559,7 +560,7 @@ The names below are the ones a Gen 1 mod is most likely to expect elsewhere:
 - `render.letterbox`, `render.compose`, `render.output_enabled` and
   `render.output` have Gen 1 and Gen 2 sites; Gen 3 has `render.hud` and
   `render.zones` only.
-- `battle.style`, `catch.nickname` and `catch.party_full` are Gen 1 only.
+- `battle.style` and `catch.party_full` are Gen 1 only.
 - `phone.contact_list` is Gen 2 only.
 
 ### Hooks whose Gold screen is a different screen
