@@ -61,7 +61,7 @@ disappears without the list changing.
   turn). See [Gen 2 and Gen 3 hooks](#gen-2-and-gen-3-hooks).
 - `battle.style`, `catch.party_full` and `transition.style` are in the portable
   catalog, and `mod:supports("hooks", name)` answers from their call sites: the
-  first two are true on Gen 1 only, `transition.style` on Gen 1 and Gen 2.
+  first two are true on every game, `transition.style` on Gen 1 and Gen 2.
   Wrapping one on a game without the site is legal and never fires.
   `catch.nickname` has a site in every generation, and `mod.options_changed` is
   likewise catalogued and true on every game.
@@ -93,9 +93,9 @@ disappears without the list changing.
 | `battle.move_grid_navigation` | 1 2 3 | `state` | `true` enables left/right grid movement on the move list (already on in the wide layout); default `false` | `src/battle/BattleState.lua` (`moveGridNavigation`) |
 | `battle.field_residual` | 1 2 3 | `context = { field = { weather, tokens }, battlers = { player, enemy }, turn }` (detached, data only) | a list of rows `{ side = "player"\|"enemy", amount, message? }`; start from `next(context)`. `amount` is a positive integer, damage is clamped to current HP, invalid rows are ignored | `src/battle/BattleState.lua` (after status residuals, before field-token expiry and `battle.turn_ended`); Gold `src/battle/gen2/Battle.lua` (`applyFieldResiduals`); Gen 3 `src/core/game3/battle/residuals.lua` |
 | `battle.enemy_switch_or_item` | 2 3 | `battle` | `true` when the foe spent the turn on a switch or item, or an action table `{ kind = "switch", index }` / `{ kind = "item", item }` for the engine to perform. Link battles never ask | Gold `src/battle/gen2/Battle.lua` (`enemyTrySwitchOrItem`); Gen 3 `src/core/game3/battle/ai.lua` (`switchOrItem`) |
-| `battle.style` | 1 | `battle` | `"set"` or `"shift"`; anything else is the vanilla OPTION answer | `src/battle/BattleState.lua` (the free-switch offer after the foe faints) |
+| `battle.style` | 1 2 3 | `battle` | `"set"` or `"shift"`; anything else is the vanilla OPTION answer | `src/battle/BattleState.lua` (the free-switch offer after the foe faints); Gold `src/ui/gen2/BattleState.lua` (`shiftOfferAllowed`); Gen 3 `src/core/game3/battle/init.lua` (`Battle.battleStyle`) |
 | `catch.nickname` | 1 2 3 | `mon, ctx = { battle, name, game }`; Gen 3 adds `ctx.species` (name) and `ctx.speciesId` (number) | `false` keeps the species name, a string is the nickname (clipped to 10 characters, no prompt), anything else asks as usual | `src/battle/BattleState.lua` (`AskName` after a capture); Gold `src/ui/gen2/BattleState.lua`; Gen 3 `src/core/game3/battle/init.lua` (after the new-dex page) |
-| `catch.party_full` | 1 | `ctx = { battle, mon, name, game }` | truthy takes custody (nothing is deposited; `pokemon.caught` reports `destination = "mod"`), falsy deposits to the box as the cart does | `src/battle/BattleState.lua` (before `SendNewMonToBox`) |
+| `catch.party_full` | 1 2 3 | `ctx = { battle, mon, name, game }` | truthy takes custody (nothing is deposited; `pokemon.caught` reports `destination = "mod"`), falsy deposits to the box as the cart does | `src/battle/BattleState.lua` (before `SendNewMonToBox`); Gold `src/ui/gen2/BattleState.lua` (`pushCaught`); Gen 3 `src/core/game3/battle/catching.lua` (`Catching.storeCaught`) |
 | `pokemon.sprite` | 1 2 3 | `path, ctx = { species, side = "front"\|"back", kind, mon?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (battle + menus) |
 | `pokemon.icon` | 1 2 3 | `path, ctx = { species, mon, name?, data, kind = "icon" }` | party-icon image path | `src/pokemon/Sprites.lua` / `PartyMenu` |
 | `player.sprite` | 1 2 | `path, ctx = { side = "back"\|"front", kind, demo, battle?, trueColor, data }` | image path; may set `ctx.trueColor` | `src/pokemon/Sprites.lua` (`playerPath`) - battle, intro, trainer card, Hall of Fame |
@@ -263,15 +263,15 @@ end)
 | `music.volume` | all* | `vol, ctx = { song, mapSong, mapId, x, y, tod, onBike, surfing, fading, optionScale }` | absolute source volume (0..) | `src/core/Music.lua` (`applyVolume` - also re-applied every frame while wrapped) |
 | `transition.style` | 1 2 | `ctx = { trainer, stronger, dungeon, game }` | a `transitions` registry id | `src/render/BattleTransition.lua` (an unknown style falls back to vanilla) |
 | `render.zones` | 1 2 3 | `game, zones` | the zones list | `src/core/Game.lua` (palette-zone pass before the blit) |
-| `render.letterbox` | 1 2 | `ctx = { ww, wh, pw, ph, ox, oy, vpw, vph, scale, dpiX, dpiY, worldActive }` | nothing (draw-only) | `src/render/Renderer.lua` (`endFrame` - after the letterbox clear, before the game blit) |
+| `render.letterbox` | 1 2 3 | `ctx = { ww, wh, pw, ph, ox, oy, vpw, vph, scale, dpiX, dpiY, worldActive }` | nothing (draw-only) | `src/render/Renderer.lua` (`endFrame` - after the letterbox clear, before the game blit); Gold `src/core/Game2.lua`; Gen 3 `src/core/game3/display.lua` |
 | `render.viewport` | all* | `ctx = { width, height, pixelWidth, pixelHeight, dpiX, dpiY, generation }` | `{ x, y, width, height, capture? }`: the window rectangle the game renders in (clamped to the window); `capture = true` forces a composition canvas. With no subscriber no canvas is allocated | `src/render/GameViewport.lua` |
 | `render.window` | all* | `game, ctx = { canvas, x, y, width, height, windowWidth, windowHeight, dpiX, dpiY, generation }` | nothing (draw-only); called only while a viewport is active, after the frame is captured. `next(game, ctx)` draws the game at the requested origin; touch controls draw after it | `src/render/GameViewport.lua` |
 | `render.hud` | 1 2 3 | `game, viewport = { width, height, gameX, gameY, gameWidth, gameHeight, scale, dpiX, dpiY }` | nothing (draw-only); window space, after the finished frame, before touch controls | `src/core/Game.lua` / `src/core/Game2.lua` |
-| `render.compose` | 1 2 | `renderer, ctx` | `true` without calling `next` owns the whole window; `next` runs the normal composite to decorate around | `src/render/Renderer.lua` (`endFrame`); Gold: `src/core/Game2.lua` |
-| `render.output_enabled` | 1 2 | (no arguments) | `true` only while output ownership is needed; default `false` | `src/render/Renderer.lua`; Gold: `src/core/Game2.lua` |
-| `render.output` | 1 2 | `ctx = { canvas, width, height, gameX, gameY, gameWidth, gameHeight, scale, dpiX, dpiY, generation }` | `true` takes over the window; `next(ctx)` keeps normal presentation | `src/render/Renderer.lua`; Gold: `src/core/Game2.lua` |
+| `render.compose` | 1 2 3 | `renderer, ctx` | `true` without calling `next` owns the whole window; `next` runs the normal composite to decorate around | `src/render/Renderer.lua` (`endFrame`); Gold: `src/core/Game2.lua`; Gen 3: `src/core/game3/display.lua` |
+| `render.output_enabled` | 1 2 3 | (no arguments) | `true` only while output ownership is needed; default `false` | `src/render/Renderer.lua`; Gold: `src/core/Game2.lua`; Gen 3: `src/core/game3/display.lua` |
+| `render.output` | 1 2 3 | `ctx = { canvas, width, height, gameX, gameY, gameWidth, gameHeight, scale, dpiX, dpiY, generation }` | `true` takes over the window; `next(ctx)` keeps normal presentation | `src/render/Renderer.lua`; Gold: `src/core/Game2.lua` |
 | `screen.render_visible` | all* | `state` | boolean, default `true`; `false` omits the state from drawing, opacity selection and palette-zone ownership while it keeps update and input. Pure predicate: may be asked more than once per frame | `src/core/StateStack.lua` |
-| `battle.overlay` | 1 2 | `battle` | nothing (draw-only) | `src/battle/BattleState.lua` (`draw` - after HUDs/flash) |
+| `battle.overlay` | 1 2 3 | `battle` | nothing (draw-only) | `src/battle/BattleState.lua` (`draw` - after HUDs/flash); Gold `src/ui/gen2/BattleState.lua`; Gen 3 `src/core/game3/battle/ui.lua` (`Ui.drawOverlay`) |
 
 `render.compose`'s `ctx` carries the finished `worldCanvas` and `uiCanvas`
 with their SGB `zones` / `worldZones`, `worldActive`, the frame metrics
@@ -551,16 +551,11 @@ hook boundary, so one wrapper reads the same record shape on every game.
 A hook the game never calls is not an error; the wrapper is simply never run.
 The names below are the ones a Gen 1 mod is most likely to expect elsewhere:
 
-- `battle.overlay` has Gen 1 and Gen 2 sites only.
 - `world.tod`, `map.palette`, `transition.style`, `intro.oak_speech.build`,
   `ui.pc.items`, `ui.title_menu.items` and `player.sprite` have Gen 1 and Gen 2
   sites; the Gen 3 shells raise none of them.
 - `world.talk` and `item.use` have Gen 1 and Gen 3 sites (Gold routes both
   through its script VM and its own bag).
-- `render.letterbox`, `render.compose`, `render.output_enabled` and
-  `render.output` have Gen 1 and Gen 2 sites; Gen 3 has `render.hud` and
-  `render.zones` only.
-- `battle.style` and `catch.party_full` are Gen 1 only.
 - `phone.contact_list` is Gen 2 only.
 
 ### Hooks whose Gold screen is a different screen

@@ -109,7 +109,7 @@ and a Gen 3 double battle raises the same events per battler.
 
 | Event | Payload | Games | Emit site |
 |---|---|---|---|
-| `pokemon.before_give` | `{ ctx, species, level, nickname? }`, **mutable** | 1 3 | `src/script/Commands.lua` (`give_pokemon`); `src/core/game3/scripting/ops_a.lua`; the portable `give_pokemon` row (`src/mods/UnifiedScripts.lua`) |
+| `pokemon.before_give` | `{ ctx, species, level, nickname?, isEgg }`, **mutable** | 1 2 3 | `src/script/Commands.lua` (`give_pokemon`); Gold `src/core/gen2/Gift.lua`; `src/core/game3/scripting/ops_a.lua`, `src/core/game3/gift.lua`; the portable `give_pokemon` row (`src/mods/UnifiedScripts.lua`) |
 | `pokemon.caught` | `{ battle, mon, species, isNew, ball, destination, game }` | 1 2 3 | `src/battle/BattleState.lua` (`destination = "mod"` when `catch.party_full` took custody) |
 | `pokemon.level_up` | `{ mon, level, prevLevel, learnable }` | 1 2 3 | `src/battle/Experience.lua` |
 | `pokemon.move_learned` | `{ mon, moveId }` | 1 2 3 | `src/battle/BattleState.lua`, `src/pokemon/Evolution.lua` |
@@ -117,8 +117,9 @@ and a Gen 3 double battle raises the same events per battler.
 | `pokemon.received` | `{ mon, from = "link", peerName }` | 1 2 3 | `src/link/Protocol.lua`, `src/link/LinkBattle.lua`; Gen 2 `LinkBattle2.lua`; Gen 3 `src/core/game3/link/trade.lua` |
 
 `pokemon.before_give` is the grandfathered mutable event: every story
-gift, fossil, and scripted `give_pokemon` passes through it, and listeners
+gift, fossil, scripted `give_pokemon` and gift egg passes through it, and listeners
 may rewrite `species`, `level`, and `nickname` before the mon is built.
+`isEgg` is true for eggs (Gen 2 and Gen 3), where a nickname is ignored.
 `ctx` is the running script context (`ctx.save`, `ctx.overworld`).
 
 ## World
