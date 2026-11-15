@@ -122,7 +122,7 @@ implemented interfaces; game state may still refuse a call.
 For `hooks` and `events` the answer is **native per version**: a name returns
 true only on versions that have a call site. Names with a call site in every
 generation (for example `pokemon.level_visible`, `battle.field_residual`,
-`catch.nickname`, `battle.style`, `catch.party_full`) are true on every game; Gen 1 and Gen 2 names (`transition.style`, `world.tod`,
+`catch.nickname`, `battle.style`, `catch.party_full`, `item.use`, `world.talk`) are true on every game; Gen 1 and Gen 2 names (`transition.style`, `world.tod`,
 `map.palette`) answer from their per-generation call sites; `mod.options_changed`
 is true everywhere; Gen 2
 additions follow the cart (`phone.call_received`, `radio.channel`,
@@ -176,10 +176,16 @@ validate arguments and native busy state before starting.
   `setAppearance(spriteId)`. `removeNpc` removes only the calling mod's runtime
   NPCs. Runtime NPCs survive map reloads in a session but are not saved; respawn
   on load. A permanent NPC belongs in a map content patch.
-- `world.talk` receives the native game or overworld and the target; call
-  `next(gameOrWorld, target)` for the normal interaction (it runs at most once).
-  On Gen 3 `scriptKey` runs the native script VM; Gen 1 talk scripts through this
-  path are refused with an error.
+- `world.talk` receives the native game (Gen 3), overworld (Gen 1) or World
+  (Gen 2) and the target; call `next(gameOrWorld, target)` for the normal
+  interaction (it runs at most once). A claimed press is consumed and still
+  raises `world.interacted` with kind `npc`. On Gen 2 and Gen 3 `scriptKey`
+  runs the native script VM; Gen 1 talk scripts through this path are refused
+  with an error.
+- `item.use` receives `(game, battle, itemId, target, ...)`; forward the extra
+  arguments to `next`. Gen 2 passes a nil `target` (the party pick runs inside
+  `next`), the battle screen second in battle, and the PACK screen fifth from
+  the field PACK. Not calling `next` claims the use and spends nothing.
 
 Method signatures: [Mod Object](Reference-Mod-Object#world-facade).
 

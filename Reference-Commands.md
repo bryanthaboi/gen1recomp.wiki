@@ -86,7 +86,7 @@ local rows = {
 
 | Verb | Args | Does |
 |---|---|---|
-| `show_text` | `textId, subs` | show a text box; `textId` is a generated-text label (`"_PalletTownGirlText"`), a map TEXT_* pointer, or a literal. `subs` fills `{RAM:...}` tokens |
+| `show_text` | `textId, subs` | show a text box; `textId` is a generated-text label (`"_PalletTownGirlText"`), a map TEXT_* pointer, or a literal. An unresolved id shaped like a label (leading `_` or `TEXT_`, ending in `Text`, `Text` plus digits or `String`, a dotted `Name.local`, or a `CamelCase` name) is an error; anything else prints as written. `subs` fills `{RAM:...}` tokens |
 | `ask` | `textId, subs` | text, then YES/NO; result in `lastCheck` |
 | `choice` | `labels, opts` | N-way menu; `lastChoice = { index, label }`, `lastCheck = (index == 1)`; `opts.default` preselects, `opts.cancel` is the B index |
 | `text_opts` | `opts` | TextBox options for the next `show_text` only (`auto = true` is the no-button-wait box) |
@@ -129,7 +129,7 @@ local rows = {
 | `rival_battle` | `oppClass, baseParty, offsets` | the starter-counterpick party math |
 | `check_battle_result` | `"win"\|"lose"\|"run"\|"caught", ...` | `lastCheck` = result is any of the given |
 | `give_pokemon` | `species, level, skipNickname` | gift mon; emits the mutable `pokemon.before_give` first; `lastCheck` false when party and boxes are full. `skipNickname = true` suppresses the nickname prompt for callers that name the gift themselves |
-| `save_end_battle_text` | `textId` | stash the after-battle line the next scripted battle shows on defeat, with `{PLAYER}`/`{RIVAL}` expanded |
+| `save_end_battle_text` | `textId` | stash the after-battle line the next scripted battle shows on defeat, with `{PLAYER}`/`{RIVAL}` expanded; `textId` resolves like `show_text`, literal included |
 | `set_catch_rate` | `slot, value` | set the `catchRate` of the party mon in a one-based slot |
 | `heal_party` | | full heal |
 | `trade` | `tradeIndex, doneFlag` | an in-game NPC trade |

@@ -225,7 +225,7 @@ no-mod boot: with nothing wrapped, the engine skips the path entirely.
 |---|---|---|---|---|
 | `movement.collision` | 1 2 3 | `allowed, ctx = { map, mover, dir, fromX, fromY, toX, toY, reason }` | boolean; may rewrite `ctx.reason` | `src/world/Collision.lua` (`canMove`) |
 | `movement.speed` | 1 2 3 | `frames, ctx = { onBike, surfing, player, input, save }` | step duration in frames (≥1) | `src/world/Player.lua` (`tryMove` - running shoes, dash) |
-| `world.talk` | 1 3 | `ow, target` (Gen 3: the game and the object) | nothing; skip `next` to answer for an object the mod owns, call `next(ow, target)` for the normal A press | `src/world/OverworldController.lua` (before the map's text tables); Gen 3 `src/core/game3/field.lua` |
+| `world.talk` | 1 2 3 | `ow, target` (Gen 2: the World and the object; Gen 3: the game and the object) | nothing; skip `next` to answer for an object the mod owns, call `next(ow, target)` for the normal A press. A claimed press is consumed and still raises `world.interacted` with kind `npc` | `src/world/OverworldController.lua` (before the map's text tables); Gold `src/world/gen2/World.lua` (`interactBody`, every standing object); Gen 3 `src/core/game3/field.lua` |
 | `world.follower.spawn` | 1 2 3 | `game, ow` | boolean: `false` suppresses the follower on this map load or step | `src/world/PikachuFollower.lua`; Gold `src/world/gen2/Follower.lua`; Gen 3 `src/world/game3/Follower.lua` |
 | `warp.destination` | 1 2 3 | `destMap, x, y, ctx = { warp, lastMap, data }` | `destMap, x, y` | `src/world/Warp.lua` (`destination`) |
 | `map.palette` | 1 2 | `name, map, ctx = { tod }` | a palette name | `src/world/OverworldController.lua` |
@@ -339,11 +339,11 @@ end)
 | `script.command` | 1 2 3 | `ctx, name, args` | the command's jump result (`nil`, a label, `"end"`) | `src/script/ScriptRunner.lua` (every script row) |
 | `save.new_game` | 1 2 3 | `save` | the save table | `src/core/SaveData.lua` (New Game skeleton) |
 | `save.write` | 1 2 3 | `game` | `false` vetoes the progress write before world state is captured or any bytes reach disk | `src/core/Game.lua` / `src/core/Game2.lua` |
-| `item.use` | 1 3 | Gen 1: `game, battle, id, target, list, moveIndex, picker`; Gen 3: `game, nil, id, partySlot, bag` | the dispatch result the vanilla bag use returns; wraps the whole bag-use path so a mod can suppress a message or replace one item's outcome | `src/ui/BagMenu.lua` (`useOn`); Gen 3 `src/core/game3/item_use.lua` (`useField`) |
+| `item.use` | 1 2 3 | Gen 1: `game, battle, id, target, list, moveIndex, picker`; Gen 2: field PACK `game, nil, id, nil, pack`, SELECT `game, nil, id, nil, nil`, battle `game, battleScreen, id, nil` (the party pick runs inside `next`, so `target` is always nil); Gen 3: `game, nil, id, partySlot, bag` | the dispatch result the vanilla bag use returns; wraps the whole bag-use path so a mod can suppress a message or replace one item's outcome. Not calling `next` claims the use: nothing is spent | `src/ui/BagMenu.lua` (`useOn`); Gold `src/ui/gen2/PackMenu.lua` (`useSelected`), `src/ui/gen2/BattleState.lua` (`useItem`), `src/world/gen2/World.lua` (`useSelectItem`); Gen 3 `src/core/game3/item_use.lua` (`useField`) |
 | `pokemon.level_visible` | 1 2 3 | `mon, ctx = { where = "battle.enemy"\|"battle.player"\|"party"\|"summary", game }` | boolean, default `true`; only an explicit `false` hides the level (and its `<LV>` glyph) | `src/ui/LevelDisplay.lua` |
 | `ui.start_menu.items` | 1 2 3 | `game, items` | the items list | `src/ui/StartMenu.lua` |
 | `ui.title_menu.items` | 1 2 | `game, items` | the items list; the safe place for a tool to offer a fresh-session action before gameplay begins | `src/ui/TitleState.lua` |
-| `ui.party.submenu` | 1 2 3 | `game, items, mon, ctx = { battle, overworld }` | the items list | `src/ui/PartyMenu.lua` |
+| `ui.party.submenu` | 1 2 3 | `game, items, mon, ctx = { battle, overworld }` | the items list. On the field list a row `{ label = "CUT", move = "CUT" }` runs that field move for the selected Pokémon on every generation, whether or not it knows the move; `label` defaults to the move's name, and a row that also has `onSelect` stays an `onSelect` row. Battle and choose lists keep vanilla and `onSelect` rows only; on Gen 3 a bare move row there (no `onSelect`) discards the whole hooked list and the vanilla list shows, while Gen 1 and Gen 2 keep the list with that row inert | `src/ui/PartyMenu.lua`; Gold `src/ui/gen2/PartyMenu.lua`; Gen 3 `src/ui/game3/party_menu.lua` |
 | `ui.party.grid_navigation` | 1 2 3 | `partyMenu` | `true` enables grid movement in the battle party menu; default `false` | `src/ui/PartyMenu.lua` (`gridNavigation`) |
 | `ui.options.rows` | 1 2 3 | `game, rows` | the rows list | `src/ui/OptionsMenu.lua` |
 | `ui.pc.items` | 1 2 | `game, items` | the items list | `src/world/OverworldController.lua` (the PC menu) |
@@ -554,8 +554,6 @@ The names below are the ones a Gen 1 mod is most likely to expect elsewhere:
 - `world.tod`, `map.palette`, `transition.style`, `intro.oak_speech.build`,
   `ui.pc.items`, `ui.title_menu.items` and `player.sprite` have Gen 1 and Gen 2
   sites; the Gen 3 shells raise none of them.
-- `world.talk` and `item.use` have Gen 1 and Gen 3 sites (Gold routes both
-  through its script VM and its own bag).
 - `phone.contact_list` is Gen 2 only.
 
 ### Hooks whose Gold screen is a different screen
