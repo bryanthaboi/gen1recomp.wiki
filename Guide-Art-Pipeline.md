@@ -374,8 +374,35 @@ every game, but where the art lives differs:
   target; Gold's 48x48 back pics default to 1x, not 2x. See the
   [Gen 2 guide](Guide-Preparing-Your-Mod-For-Gen-2).
 - **Gen 3 (FireRed, LeafGreen, Ruby, Sapphire, Emerald).** The GBA cache
-  lives outside `assets/generated/`, so `overrides/` paths and transforms do
-  not reach native Gen 3 art. Use records instead:
+  is named and exported as indexed PNGs under `<version>/data/generated/gba/`.
+  Copy a path starting at `gba/` under your mod's `overrides/` folder and
+  restart:
+
+  ```text
+  overrides/gba/map_tree/tilesets/gTileset_PalletTown/tiles.png
+  overrides/gba/trainers/front/professor_oak.png
+  overrides/gba/pokemon/front/bulbasaur.png
+  overrides/gba/pokemon/back/charizard.png
+  overrides/gba/ow/red_normal.png
+  ```
+
+  - Each map's `map_tree/maps/<Name>/header.json` lists its size, events,
+    script references and primary and secondary tileset names.
+  - Tilesets are 128 pixels wide at the original height (Pallet Town is
+    128x40), 8-bit indexed, non-interlaced, indices 0 to 15 in the original
+    order. The PNG shows one palette for preview; each metatile picks its
+    own bank in game, so paint by index and keep 0 clear on upper layers.
+    Animated cells still use the ROM frames.
+  - Sprites are 8-bit PNGs with transparency at the exact original sheet
+    size and frame order: 64x64 trainer and Pokemon frames, 32x32 icon
+    frames, variable `ow/` frames (Red's walking sheet is 16x640). Shiny,
+    alternate forms and Emerald's `front_anim` sheets have their own paths.
+  - Songs are named after their pret constants (`audio/songs/mus_pallet.bin`)
+    but stay M4A sequence data. `grid.bin`, `metatiles.bin`,
+    `attributes.bin`, `palettes.bin` and the packed `.idx` / `.rgba` files
+    are not PNG override targets.
+
+  Records work too:
   - `pokemon` `spriteFront` / `spriteBack` (64x64, recentred when smaller).
   - `sprites` draw through the field renderer for any NPC whose `sprite`
     names one. Gen 3 art is full colour, so every mod sheet draws as true
@@ -389,7 +416,8 @@ every game, but where the art lives differs:
   - `font` pages use the image alpha as an 8x8 glyph mask, `base` below
     `0x400`; one-character `charmap:` rows only. The `ttf` entry draws
     Latin text through a TTF.
-  - `tilesets`, `field` and `battle_sprite_scales` have no Gen 3 target.
+  - The `tilesets` record, `field` and `battle_sprite_scales` have no Gen 3
+    target; replace tileset art with the PNG override above.
 
 Under `api` 3, a registry with a native Gen 2 or Gen 3 shape and no
 canonical adapter (`palettes` among them) passes through in the running

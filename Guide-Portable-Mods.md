@@ -183,8 +183,9 @@ status of either kind.
 - **Item effects.** `use(ctx)` returns `"consumed"`, `"kept"` or `"failed"`
   plus messages, through the native item flow; `ctx.target` is the native
   Gen 3 party record.
-- **Tilesets** are not available: Gen 3 maps are 16 px metatiles baked per
-  tileset pair, with no per-tile block table to replace.
+- **Tilesets.** There is no `tilesets` record on Gen 3. Replace the art with a
+  PNG at `overrides/gba/map_tree/tilesets/<gTileset_Name>/tiles.png`; see
+  [Gen 2 and Gen 3](Guide-Art-Pipeline#gen-2-and-gen-3).
 - **Blocks.** `activeBlockAt` and `replaceBlock` use 16 px zero-based blocks on
   Gen 3 and 32 px on Gen 1 and 2.
 
